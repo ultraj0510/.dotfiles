@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "把实施交给固定模型 worker（Claude 侧为 gpt-6.2-sol，Codex 侧为 gpt-6-luna），主 Agent 负责协调和验收。用于显式调用 swarm、上级指定 swarm 的委派，或全局指令声明默认开启的会话。"
+description: "把实施交给 worker（Claude 侧按难度分派 Claude Haiku 5.5 与 gpt-6.2-sol，Codex 侧为 gpt-6-luna），主 Agent 负责协调和验收。用于显式调用 swarm、上级指定 swarm 的委派，或全局指令声明默认开启的会话。"
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,13 @@ disable-model-invocation: true
 
 ## Claude 宿主
 
-主 Agent（Opus）只做协调和验收，worker 固定使用 Codex 的 `gpt-6.2-sol`。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `codex`，将 `target.model` 设为 `gpt-6.2-sol`。在 T3 Code 之外，用本机 `codex exec --model gpt-6.2-sol` 派发。两种入口均不可用时，暂停并报告，不更换模型，也不回退到 Haiku 或 Claude 原生 Agent。
+主 Agent（Opus）只做协调和验收，按任务难度在两个 worker 之间二选一。
+
+简单任务派给 Claude Haiku 5.5：单文件或边界清楚的改动、有现成测试或明确验收命令的任务、资料整理和运行测试。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `claudeAgent`，将 `target.model` 设为 `claude-haiku-5-5`。在 T3 Code 之外，使用 Claude Code 原生 `Agent`，并将 `model` 设为 `haiku`。
+
+难任务派给 Codex 的 `gpt-6.2-sol`：跨模块改动、架构或接口设计、根因不明的调试、并发与安全相关代码。无法判断难度时，按难任务处理。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `codex`，将 `target.model` 设为 `gpt-6.2-sol`。在 T3 Code 之外，用本机 `codex exec --model gpt-6.2-sol` 派发。
+
+Haiku 的任务失败一次或验收不通过时，主 Agent 把同一任务连同失败命令和原始输出改派给 `gpt-6.2-sol`，不让 Haiku 重试。某个 worker 的两种入口均不可用时，暂停该任务并报告，不换成本节未列出的模型。
 
 ## Codex 宿主
 
