@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "把实施交给 worker（Claude 侧按难度分派 Claude Haiku 5.5 与 gpt-6.2-sol 实施、gpt-6.1-terra 接视觉任务、gpt-6.2-sol 或 gpt-6.2-astra 审查，Codex 侧为 gpt-6-luna），主 Agent 负责协调和验收。用于显式调用 swarm、上级指定 swarm 的委派，或全局指令声明默认开启的会话。"
+description: "把实施交给 worker（Claude 侧按难度分派 Claude Haiku 5.5 与 gpt-6.2-sol 实施、gpt-6.1-terra 接视觉任务、gpt-6.2-sol 或 gpt-6.3-astra 审查，Codex 侧为 gpt-6-luna），主 Agent 负责协调和验收。用于显式调用 swarm、上级指定 swarm 的委派，或全局指令声明默认开启的会话。"
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ disable-model-invocation: true
 
 视觉类任务派给 Codex 的 `gpt-6.1-terra`：UI 截图核对、浏览器内的操作验证等需要看界面的工作。Terra 不接其他实施任务。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `codex`，将 `target.model` 设为 `gpt-6.1-terra`。在 T3 Code 之外，用本机 `codex exec --model gpt-6.1-terra` 派发。
 
-worker 完成后由 Codex 审查 diff，确认实现符合任务要求且没有绕过验收。一般改动由 `gpt-6.2-sol` 以 high 推理档审查。跨模块、并发、安全或数据迁移相关的改动由 `gpt-6.2-astra` 以 medium 推理档审查。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `codex`，将 `target.model` 设为 `gpt-6.2-sol` 或 `gpt-6.2-astra`，将 `target.options.reasoningEffort` 设为对应推理档。在 T3 Code 之外，用本机 `codex exec --model <模型> -c model_reasoning_effort="<推理档>"` 派发。测试全部通过且 diff 不超过 50 行的改动跳过审查，由主 Agent 验收。
+worker 完成后由 Codex 审查 diff，确认实现符合任务要求且没有绕过验收。一般改动由 `gpt-6.2-sol` 以 high 推理档审查。跨模块、并发、安全或数据迁移相关的改动由 `gpt-6.3-astra` 以 medium 推理档审查。在 T3 Code 中使用 `delegate_task`，将 `target.providerInstanceId` 设为 `codex`，将 `target.model` 设为 `gpt-6.2-sol` 或 `gpt-6.3-astra`，将 `target.options.reasoningEffort` 设为对应推理档。在 T3 Code 之外，用本机 `codex exec --model <模型> -c model_reasoning_effort="<推理档>"` 派发。测试全部通过且 diff 不超过 50 行的改动跳过审查，由主 Agent 验收。
 
 同一项目内最多同时运行 3 个 `gpt-6.2-sol` 实施任务。并行的任务改动的文件必须互不重叠，每个任务使用独立 worktree：在 T3 Code 中将 `delegate_task` 的 `isolation` 设为 `worktree`。不同项目之间可以各自并行。
 
