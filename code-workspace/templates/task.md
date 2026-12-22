@@ -6,7 +6,7 @@ allowed_paths = ["src/", "tests/"]
 minimum_level = "L1"
 implementer = "replace-with-implementer-id"
 acceptance = [
-  { id = "focused-test", description = "Focused acceptance command passes", command = ["python3", "-m", "pytest", "tests/replace_me.py", "-q"] },
+  { id = "focused-test", description = "Focused acceptance command passes", command = ["python3", "-m", "pytest", "tests/replace_me.py", "-q"], input_paths = ["src/", "tests/"] },
 ]
 
 [risk]
@@ -35,6 +35,21 @@ irreversible_external_action = false
 # Reproduction
 
 # Acceptance
+
+`input_paths` lists every source file, dependency, and fixture that can affect
+an acceptance command. Do not omit a required input. Use repository-relative
+literal paths and end directory paths with `/`. Do not use wildcards. If omitted,
+taskctl uses `allowed_paths`. Every input path must stay within `allowed_paths`.
+Directory paths include tracked files and non-ignored untracked files. List each
+ignored dependency or fixture by its exact file path. taskctl records a symbolic
+link by its target path. List the target file too if its content matters. An input
+path must not pass through a symbolic link. Its letter case must match the name on
+disk. taskctl checks the declared scope. It
+cannot infer whether the list contains every real dependency.
+
+Evidence covers work tree content and the executable bit. If the work tree does not
+change, `git add` and `git commit` do not make evidence stale. Before you commit,
+make sure that the staged content is the same as the tested work tree.
 
 # Stop conditions
 

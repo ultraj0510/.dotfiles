@@ -85,18 +85,14 @@ def test_registered_workspace_paths_exist():
 def test_repository_registry_has_one_current_name_per_repository():
     data = load_manifest()
     expected_repositories = {
-        "signal_nest",
         "download_photos",
         "jp_market_data",
-        "jp_quant_sandbox",
         "jp_invest_lite",
         "playcabinet",
     }
 
     assert "projects" not in data
     assert "stock_analysis" not in data["repos"]
-    assert data["repos"]["signal_nest"] == "repo/signal-nest"
-    assert data["repos"]["jp_quant_sandbox"] == "repo/jp-quant-sandbox"
     assert data["repos"]["jp_invest_lite"] == "repo/jp-invest-lite"
     assert "stock_price_analyze" not in data["repos"]
     assert "codexpro" not in data["repos"]
@@ -104,8 +100,6 @@ def test_repository_registry_has_one_current_name_per_repository():
     assert set(data["repos"]) == expected_repositories
     assert set(data["verification"]) == set(data["repos"])
     assert set(data["repository_metadata"]) == set(data["repos"])
-    assert data["repository_metadata"]["signal_nest"]["lifecycle"] == "archived"
-    assert data["repository_metadata"]["jp_quant_sandbox"]["lifecycle"] == "archived"
     assert data["repository_metadata"]["jp_invest_lite"]["lifecycle"] == "active"
 
     for commands in data["verification"].values():

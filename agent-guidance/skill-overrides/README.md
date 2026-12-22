@@ -1,8 +1,8 @@
 # 自定义 Skill 覆盖文件
 
-这些文件保存 2026-09-06 审阅后的五个自定义 Skill 指令，不是完整独立安装包。
+本目录保存所列上游 Skill 的定向指令覆盖，不是完整安装包。覆盖范围以本目录的同名子目录为准。
 
-应用前应已有同名 Skill 及其 references、scripts、assets 等资源；将对应文件复制到 `~/.codex/skills/<名称>/`，保留未列出的资源。不要将本目录直接作为完整 Skill 安装源。现有 `install.sh` 不会自动安装这些覆盖文件。
+应用前应已有同名 Skill。将覆盖文件 `SKILL.md` 复制到对应的 `~/.codex/skills/<名称>/`，只替换该文件并保留 references、scripts、assets 等其他资源。不要将本目录作为完整 Skill 安装源。现有 `install.sh` 不会自动安装这些覆盖文件。
 
 `cyber-ppt/legacy-workflow.md` 保存此前完整协议，仅当用户明确选择旧版流程时加载。`using-simplify` 和 `simplify` 应一起更新。本目录不包含供应商插件缓存。
 

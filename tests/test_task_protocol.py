@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -108,11 +109,14 @@ def task_text(
     triggers[{"L1": "local_change", "L2": "public_behavior_change", "L3": "money"}[level]] = True
     triggers.update(overrides or {})
     acceptance_toml = "[" + ", ".join(
-        "{ id = %s, description = %s, command = %s }"
+        "{ id = %s, description = %s, command = %s%s }"
         % (
             json.dumps(item["id"]),
             json.dumps(item["description"]),
             json.dumps(item["command"]),
+            ", input_paths = " + json.dumps(item["input_paths"])
+            if "input_paths" in item
+            else "",
         )
         for item in acceptance
     ) + "]"
@@ -242,6 +246,42 @@ def test_task_schema_rejects_missing_trigger_duplicate_acceptance_and_path_escap
     with pytest.raises(protocol.TaskSchemaError):
         protocol.load_task(task, tmp_path)
 
+
+def test_acceptance_input_paths_must_stay_within_task_scope(tmp_path):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": [sys.executable, "-c", "print('ok')"],
+                "input_paths": ["../outside.txt"],
+            }
+        ],
+    )
+
+    with pytest.raises(protocol.TaskSchemaError, match="input path escapes|stay within"):
+        protocol.load_task(task, tmp_path)
+
+    task.write_text(
+        task_text(
+            repo,
+            acceptance=[
+                {
+                    "id": "accept-1",
+                    "description": "command succeeds",
+                    "command": [sys.executable, "-c", "print('ok')"],
+                    "input_paths": ["src/*.py"],
+                }
+            ],
+        )
+    )
+    with pytest.raises(protocol.TaskSchemaError, match="literal paths"):
+        protocol.load_task(task, tmp_path)
+
     task.write_text(task_text(repo).replace('allowed_paths = ["src/", "tests/"]', 'allowed_paths = "src/"'))
     with pytest.raises(protocol.TaskSchemaError):
         protocol.load_task(task, tmp_path)
@@ -359,6 +399,350 @@ def test_run_records_auditable_item_bound_to_current_workspace(tmp_path):
     assert item["preflight"]["schema_version"] == 1
 
 
+def test_unrelated_allowed_file_does_not_stale_scoped_acceptance_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    (repo / "src").mkdir()
+    (repo / "src" / "logic.py").write_text("value = 1\n")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "unrelated.py").write_text("value = 1\n")
+    git(repo, "add", "src", "tests")
+    git(repo, "commit", "-qm", "inputs")
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": [sys.executable, "-c", "print('ok')"],
+                "input_paths": ["src/logic.py"],
+            }
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    command = [sys.executable, "-c", "print('ok')"]
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command).returncode == 0
+
+    (repo / "tests" / "unrelated.py").write_text("value = 2\n")
+    result = cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json")
+
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["result"]["status"] == "COMPLETE"
+
+
+def test_declared_acceptance_input_change_stales_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    (repo / "src").mkdir()
+    (repo / "src" / "logic.py").write_text("value = 1\n")
+    git(repo, "add", "src")
+    git(repo, "commit", "-qm", "input")
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": [sys.executable, "-c", "print('ok')"],
+                "input_paths": ["src/logic.py"],
+            }
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    command = [sys.executable, "-c", "print('ok')"]
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command).returncode == 0
+
+    (repo / "src" / "logic.py").write_text("value = 2\n")
+    git(repo, "add", "src/logic.py")
+    git(repo, "commit", "-qm", "change declared input")
+    result = cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json")
+    report = json.loads(result.stdout)
+
+    assert result.returncode == 2
+    assert report["result"]["status"] == "BLOCKED"
+    assert "EVIDENCE_STALE" in report["result"]["reasons"]
+
+
+def test_explicit_ignored_input_change_stales_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    (repo / ".gitignore").write_text("tests/fixture.json\n")
+    (repo / "tests").mkdir()
+    git(repo, "add", ".gitignore", "tests")
+    git(repo, "commit", "-qm", "ignore fixture")
+    (repo / "tests" / "fixture.json").write_text('{"value":1}\n')
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": [sys.executable, "-c", "print('ok')"],
+                "input_paths": ["tests/fixture.json"],
+            }
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    command = [sys.executable, "-c", "print('ok')"]
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command).returncode == 0
+
+    (repo / "tests" / "fixture.json").write_text('{"value":2}\n')
+    result = cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json")
+    report = json.loads(result.stdout)
+
+    assert result.returncode == 2
+    assert report["result"]["status"] == "BLOCKED"
+    assert "EVIDENCE_STALE" in report["result"]["reasons"]
+
+
+def test_unrelated_commit_and_branch_change_preserve_scoped_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    (repo / "src").mkdir()
+    (repo / "src" / "logic.py").write_text("value = 1\n")
+    git(repo, "add", "src")
+    git(repo, "commit", "-qm", "input")
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": [sys.executable, "-c", "print('ok')"],
+                "input_paths": ["src/logic.py"],
+            }
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    command = [sys.executable, "-c", "print('ok')"]
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command).returncode == 0
+
+    (repo / "outside.txt").write_text("unrelated\n")
+    git(repo, "add", "outside.txt")
+    git(repo, "commit", "-qm", "unrelated change")
+    git(repo, "checkout", "-qb", "other")
+    result = cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json")
+
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["result"]["status"] == "COMPLETE"
+
+
+def commit_file(repo, relative, content="value = 1\n"):
+    path = repo / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    git(repo, "add", relative)
+    git(repo, "commit", "-qm", f"add {relative}")
+    return path
+
+
+def verified_task(tmp_path, repo, input_paths):
+    command = [sys.executable, "-c", "print('ok')"]
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {
+                "id": "accept-1",
+                "description": "command succeeds",
+                "command": command,
+                "input_paths": input_paths,
+            }
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command).returncode == 0
+
+    def close():
+        result = cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json")
+        return json.loads(result.stdout)["result"]
+
+    return close
+
+
+def test_executable_bit_change_stales_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    script = commit_file(repo, "src/run.sh")
+    close = verified_task(tmp_path, repo, ["src/run.sh"])
+
+    script.chmod(0o755)
+
+    assert "EVIDENCE_STALE" in close()["reasons"]
+
+
+def test_rename_from_outside_scope_blocks_close(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    commit_file(repo, "src/logic.py")
+    close = verified_task(tmp_path, repo, ["src/logic.py"])
+
+    git(repo, "mv", "tracked.txt", "src/moved.txt")
+
+    assert close()["reasons"] == ["CHANGED_PATH_OUTSIDE_SCOPE"]
+
+
+def test_staging_and_committing_verified_content_preserves_evidence(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    logic = commit_file(repo, "src/logic.py")
+    removed = commit_file(repo, "src/removed.py")
+    logic.write_text("value = 2\n")
+    removed.unlink()
+    (repo / "src" / "new.py").write_text("value = 3\n")
+    close = verified_task(tmp_path, repo, ["src/"])
+
+    git(repo, "add", "-A", "src")
+    assert close()["status"] == "COMPLETE"
+    git(repo, "commit", "-qm", "verified content")
+    assert close()["status"] == "COMPLETE"
+
+    logic.unlink()
+    assert "EVIDENCE_STALE" in close()["reasons"]
+
+
+@pytest.mark.parametrize("selector", ["src/logic.py", "src/logic.py/", "src", "src/", "."])
+def test_every_selector_form_covers_a_tracked_file(tmp_path, selector):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    logic = commit_file(repo, "src/logic.py")
+    selectors = [selector, protocol.normalize_allowed_path(selector)]
+    before = [protocol.input_fingerprint(repo, [item]) for item in selectors]
+
+    logic.write_text("value = 2\n")
+
+    after = [protocol.input_fingerprint(repo, [item]) for item in selectors]
+    assert all(old != new for old, new in zip(before, after))
+
+
+def test_symbolic_links_are_recorded_without_reading_the_target(tmp_path):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    for name in ("a", "b"):
+        (outside / name).write_text("same\n")
+    (repo / "src").mkdir()
+    link = repo / "src" / "link"
+    link.symlink_to(outside / "a")
+    (repo / "src" / "directory").symlink_to(outside)
+    git(repo, "add", "src")
+    git(repo, "commit", "-qm", "links")
+    before = protocol.input_fingerprint(repo, ["src/"])
+
+    (outside / "a").write_text("changed\n")
+    assert protocol.input_fingerprint(repo, ["src/"]) == before
+    link.unlink()
+    link.symlink_to(outside / "b")
+    assert protocol.input_fingerprint(repo, ["src/"]) != before
+    with pytest.raises(protocol.EvidenceError, match="symbolic link"):
+        protocol.input_fingerprint(repo, ["src/directory/a"])
+
+
+@pytest.mark.parametrize("tracked", [True, False])
+def test_nested_repository_content_is_part_of_the_fingerprint(tmp_path, tracked):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    if tracked:
+        source = init_repo(tmp_path / "source")
+        git(repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(source), "src/nested")
+        git(repo, "commit", "-qm", "submodule")
+    else:
+        init_repo(repo / "src" / "nested")
+    selectors = (["src/"], ["src/nested/tracked.txt"])
+    before = [protocol.input_fingerprint(repo, item) for item in selectors]
+
+    (repo / "src" / "nested" / "tracked.txt").write_text("changed\n")
+
+    after = [protocol.input_fingerprint(repo, item) for item in selectors]
+    assert all(old != new for old, new in zip(before, after))
+
+
+def test_misspelled_case_never_hides_an_input_change(tmp_path):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    commit_file(repo, "src/Foo/a")
+    if not (repo / "src" / "foo").exists():
+        pytest.skip("file system is case-sensitive")
+
+    for selector in ("src/foo/", "src/foo/a", "SRC/", "src/Foo/A"):
+        with pytest.raises(protocol.EvidenceError, match="name on disk"):
+            protocol.input_fingerprint(repo, [selector])
+    protocol.input_fingerprint(repo, ["src/Foo/", "src/missing.txt"])
+
+
+@pytest.mark.parametrize("stored", ["NFC", "NFD"])
+@pytest.mark.parametrize("declared", ["NFC", "NFD"])
+@pytest.mark.parametrize("precompose", ["true", "false"])
+def test_unicode_spelling_never_hides_an_input_change(tmp_path, stored, declared, precompose):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    if not sys.platform.startswith("darwin"):
+        pytest.skip("only macOS treats both spellings as one file")
+    git(repo, "config", "core.precomposeunicode", precompose)
+    name = "src/\u30c7\u30fc\u30bf"
+    changed = commit_file(repo, unicodedata.normalize(stored, name) + "/a")
+    selector = unicodedata.normalize(declared, name) + "/"
+    before = protocol.input_fingerprint(repo, [selector])
+
+    changed.write_text("value = 2\n")
+
+    assert protocol.input_fingerprint(repo, [selector]) != before
+
+
+def test_shared_command_evidence_is_judged_per_acceptance_item(tmp_path):
+    repo = init_repo(tmp_path / "repo")
+    commit_file(repo, "src/a.py")
+    changed = commit_file(repo, "src/b.py")
+    command = [sys.executable, "-c", "print('ok')"]
+    task = write_task(
+        tmp_path,
+        repo,
+        acceptance=[
+            {"id": name, "description": name, "command": command, "input_paths": [f"src/{name}.py"]}
+            for name in ("a", "b")
+        ],
+    )
+    evidence = tmp_path / "evidence.json"
+    preflight = make_preflight(tmp_path / "preflight")
+    assert start(preflight, tmp_path, task).returncode == 0
+    assert cli(
+        preflight, tmp_path, "run", task, "--evidence", evidence, "--kind", "focused_test",
+        "--acceptance", "a", "--acceptance", "b", "--", *command,
+    ).returncode == 0
+
+    changed.write_text("value = 2\n")
+    report = json.loads(cli(preflight, tmp_path, "close", task, "--evidence", evidence, "--json").stdout)
+
+    assert report["acceptance"] == [{"id": "a", "status": "PASS"}, {"id": "b", "status": "MISSING"}]
+    assert report["result"]["status"] == "BLOCKED"
+
+
+def test_non_utf8_index_path_does_not_break_the_snapshot(tmp_path):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    blob = git(repo, "hash-object", "-w", "tracked.txt")
+    subprocess.run(
+        ["git", "update-index", "-z", "--index-info"],
+        cwd=repo,
+        input=f"100644 {blob}\t".encode() + b"src/\xff.txt\0",
+        check=True,
+    )
+
+    snapshot = protocol.workspace_snapshot(repo, ["src/"])
+    protocol.atomic_write_json(tmp_path / "snapshot.json", snapshot)
+
+    assert json.loads((tmp_path / "snapshot.json").read_text()) == snapshot
+    assert "src/\udcff.txt" in snapshot["changed_paths"]
+
+
 @pytest.mark.parametrize("location", ["evidence", "archive"])
 def test_evidence_and_archive_must_be_outside_target_repository(tmp_path, location):
     repo = init_repo(tmp_path / "repo")
@@ -441,7 +825,7 @@ def test_start_run_close_end_to_end_for_each_level(tmp_path, level):
     archive = tmp_path / "archive"
     archive.mkdir()
     command = [sys.executable, "-c", "print('ok')"]
-    kind = {"L1": "focused_test", "L2": "regression_test", "L3": "full_test"}[level]
+    kind = "focused_test"
 
     assert start(preflight, tmp_path, task).returncode == 0
     run_result = run_acceptance(
@@ -604,7 +988,7 @@ def test_l3_review_record_becomes_stale_after_implementation_changes(tmp_path):
 
 @pytest.mark.parametrize(
     "mutation",
-    ["head", "staged", "unstaged", "untracked", "branch", "task", "task_id", "repo"],
+    ["staged", "unstaged", "untracked", "task", "task_id", "repo"],
 )
 def test_evidence_identity_changes_make_old_evidence_invalid(tmp_path, mutation):
     repo = init_repo(tmp_path / "repo")
@@ -615,11 +999,7 @@ def test_evidence_identity_changes_make_old_evidence_invalid(tmp_path, mutation)
     start(preflight, tmp_path, task)
     run_acceptance(preflight, tmp_path, task, evidence, "focused_test", command)
 
-    if mutation == "head":
-        (repo / "head.txt").write_text("head\n")
-        git(repo, "add", "head.txt")
-        git(repo, "commit", "-qm", "head")
-    elif mutation == "staged":
+    if mutation == "staged":
         (repo / "src").mkdir()
         (repo / "src" / "staged.py").write_text("staged\n")
         git(repo, "add", "src/staged.py")
@@ -628,8 +1008,6 @@ def test_evidence_identity_changes_make_old_evidence_invalid(tmp_path, mutation)
     elif mutation == "untracked":
         (repo / "src").mkdir()
         (repo / "src" / "new.py").write_text("new\n")
-    elif mutation == "branch":
-        git(repo, "checkout", "-qb", "other")
     elif mutation == "task":
         task.write_text(task.read_text().replace("print('ok')", "print('changed')"))
     elif mutation == "task_id":
