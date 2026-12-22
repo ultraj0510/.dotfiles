@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "显式调用 swarm 时按全局分工协作。主 Agent 可直接实施，Opus 独立判断，Sol 负责并行实施、视觉验证和常规审查，Luna 或 Haiku 负责机械任务。"
+description: "显式调用 swarm 时按全局分工协作。Opus 主持日常对话，Astra 负责复杂实施和长任务，Sol 负责常规及并行实施、视觉验证和常规审查，Luna 或 Haiku 负责机械任务。"
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 按 `~/.dotfiles/agent-guidance/personal-workstyle.md` 的「模型与协作」分工。主 Agent 可直接实施，也可按独立边界派发。用户明确指定只协调时，实施全部交给 worker。
 
-在 T3 Code 中遵循宿主的委派工具规则。使用 `delegate_task` 时，先从模型目录核对可用型号。将 `target.providerInstanceId` 设为 `codex`（Astra、Sol、Luna）或 `claudeAgent`（Opus、Haiku），将 `target.model` 设为对应型号。Codex 推理档用 `target.options.reasoningEffort` 指定。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
+在 T3 Code 中遵循宿主的委派工具规则。使用 `delegate_task` 时，先从模型目录核对可用型号。将 `target.providerInstanceId` 设为 `codex`（Astra、Sol、Luna）或 `claudeAgent`（Opus、Haiku），将 `target.model` 设为对应型号。Codex 推理档用 `target.options.reasoningEffort` 指定，Opus 5.6 用 `target.options.effort` 指定 medium。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
 
 机械任务在 Codex 优先用 `luna_worker`（`gpt-6-luna`），在 Claude Code 用 Haiku。T3 之外仅使用宿主允许且能明确选择所需模型的入口。无法独立派发时报告缺口，继续可独立完成的工作。
 
