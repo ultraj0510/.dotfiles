@@ -432,7 +432,9 @@ def classify_artifact(repository, path):
     return None
 
 
-def evaluate_report(workspace, repositories, initial_findings=None):
+def evaluate_report(
+    workspace, repositories, initial_findings=None, include_unregistered=True
+):
     findings = list(initial_findings or [])
     suspicious = []
 
@@ -497,16 +499,17 @@ def evaluate_report(workspace, repositories, initial_findings=None):
                     {"path": link["path"], "source": link["source"]},
                 )
             )
-    for path in workspace.get("unregistered_repositories", []):
-        findings.append(
-            make_finding(
-                "UNREGISTERED_REPOSITORY",
-                "BLOCKED",
-                "workspace",
-                "Direct repository under repository_root is not registered in the manifest",
-                {"path": path},
+    if include_unregistered:
+        for path in workspace.get("unregistered_repositories", []):
+            findings.append(
+                make_finding(
+                    "UNREGISTERED_REPOSITORY",
+                    "BLOCKED",
+                    "workspace",
+                    "Direct repository under repository_root is not registered in the manifest",
+                    {"path": path},
+                )
             )
-        )
 
     for repo in repositories:
         name = repo["name"]
@@ -857,7 +860,12 @@ def build_report(manifest_path, repo_path=None):
         workspace["scanned_repositories"] = selected
     else:
         repositories = []
-    return evaluate_report(workspace, repositories, initial_findings)
+    return evaluate_report(
+        workspace,
+        repositories,
+        initial_findings,
+        include_unregistered=repo_path is None,
+    )
 
 
 def render_json(report):

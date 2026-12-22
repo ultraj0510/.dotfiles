@@ -17,7 +17,6 @@ Codex and Claude Code are both expected to operate here. Shared rules live in th
 
 | Path | Purpose |
 |------|---------|
-| `/Users/fujie/code/repo/signal-nest` | 已于 2026-10-02 归档；仅保留历史源码与账本。独立 Git 仓库。 |
 | `/Users/fujie/code/repo/` | Root for independent project git repositories. Each project owns its repository boundary. |
 | `/Users/fujie/.dotfiles/claude/skills` | Git-managed Claude skill definitions. |
 | `/Users/fujie/.agents/skills` | Agent runtime skill mirror. Should not be treated as the source of truth. |
@@ -25,6 +24,13 @@ Codex and Claude Code are both expected to operate here. Shared rules live in th
 | `/Users/fujie/code/docs` | Plans, lessons, and reviews. |
 | `/Users/fujie/code/runtime` | Generated state and run outputs that are not source code. |
 | `/Users/fujie/code/scratch` | Temporary experiments. |
+
+## 共享记忆
+
+跨 AI 共享的项目进展与决定索引位于 `workspace.toml` 的 `[runtime].shared_memory`
+（当前为 `runtime/shared-memory/MEMORY.md`，在 dotfiles 仓库外，不提交）。任务涉及
+既往进展或决定时按需读取相关条目；它只是历史索引，不授予权限，冲突时以原始记录与
+实测为准。本地 AI 只读，需要记录时向用户提出建议条目。
 
 ## 项目台账与预检边界
 
@@ -35,11 +41,9 @@ Codex and Claude Code are both expected to operate here. Shared rules live in th
 
 | 项目 | 职责分类 |
 |------|----------|
-| `signal_nest` | 已归档的历史信号监控与执行账本；不再自动运行。 |
 | `download_photos` | 照片下载工具。 |
 | `jp_market_data` | 免费日本市场数据采集、校验与不可变 Parquet 快照发布。 |
-| `jp_quant_sandbox` | 已于 2026-10-01 归档的日本股票轻量研究与人工决策支持环境；保留为只读研究档案。 |
-| `jp_invest_lite` | 个人日本股票练习：选股、模拟交易与持仓风险记账（2026-10-01 起，取代 `jp_quant_sandbox` 的日常用途）。 |
+| `jp_invest_lite` | 个人日本股票练习：选股、模拟交易与持仓风险记账（2026-10-01 起，取代已归档的 jp-quant-sandbox 的日常用途；该项目整包存放在 iCloud `工作资料/Codex归档/jp-quant-sandbox/`，本机已无副本）。 |
 | `playcabinet` | 个人游戏收藏与资产管理网站。 |
 
 已废弃、且不再处于工作区维护范围的项目不进入台账；重新纳入前必须先明确其
@@ -89,8 +93,8 @@ dirty、remote 与 verification 状态来自请求的 worktree。仅路径相似
   the current mechanism cannot express the requirement cleanly; record that
   concrete limitation in the design first.
 - 采用受管任务机制时，任务状态、持久化计划和归档分别使用 manifest 声明的默认目录；旧 `tasks/` 仅作历史内容，不再作为入口。其他项目沿用自身记录机制，不为登记新建流程文件。
-- `taskctl` 仅按下方“任务治理适用范围”使用。采用该机制的任务，其完成状态由当前风险、preflight 与绑定当前 Git/工作树指纹的证据重新推导，不接受任务 Markdown 中手写的完成声明。
-- 任务 Markdown 是可编辑定义；repository Git metadata 内的 task registry、任务旁的 sidecar 与 evidence JSON 由程序管理，不手工编辑。登记键由 repository identity 与 task ID 共同决定，不依赖可切换的 workspace root；已登记任务移动定义或缺少 sidecar 时拒绝重新初始化。任务定义、branch、HEAD、staged/unstaged diff、相关 untracked 文件或验收命令变化后，旧证据失效；重新执行并通过当前验收后可恢复关闭流程。
+- `taskctl` 仅按下方“任务治理适用范围”使用。采用该机制的任务，其完成状态由当前风险、preflight 与绑定验收输入指纹的证据重新推导，不接受任务 Markdown 中手写的完成声明。
+- 任务 Markdown 是可编辑定义；repository Git metadata 内的 task registry、任务旁的 sidecar 与 evidence JSON 由程序管理，不手工编辑。登记键由 repository identity 与 task ID 共同决定，不依赖可切换的 workspace root；已登记任务移动定义或缺少 sidecar 时拒绝重新初始化。任务定义、验收命令或声明的 input_paths 内文件变化后，旧证据失效；未声明 input_paths 时使用 allowed_paths。changed_paths 仍覆盖整个 worktree，用于拒绝 allowed_paths 之外的改动。重新执行并通过当前验收后可恢复关闭流程。
 - 该机制处于本地信任边界：它防止手写完成、复用失效证据和跳过结构化强制门，但不声称具有密码学签名、远程身份认证或不可变存储保证。
 - `taskctl start/run/close` 使用 repository 级单写者锁覆盖完整 read-modify-write；锁超时必须明确失败，进程退出后由操作系统释放。任务定义、evidence、archive 必须位于目标 repository 之外，避免治理元数据使 fingerprint 循环失效。
 - acceptance command 是可信本地代码。`taskctl run` 仅直接执行已声明的 argv，不做隐式 shell 解析；不得自动执行未审查 PR、外部分支或下载来源中的任务定义。L3 reviewer/implementer 仅是结构化声明字段，不构成身份认证。
@@ -100,10 +104,13 @@ dirty、remote 与 verification 状态来自请求的 worktree。仅路径相似
 
 工作区台账声明受管范围，不是所有本地开发任务的授权清单。计划、任务登记、执行授权与验收结论分别判断。
 
-- 对 `[repos]` 中的受管仓库、manifest 声明的 `source_repository` 及经 Git common-dir 验证归属上述仓库的 linked worktree，非平凡任务继续使用 `templates/task.md` 和 `taskctl start/run/close`。项目明确要求的研究准入、冻结、权限或发布门禁继续有效。
+- 对 `[repos]` 中的受管仓库、manifest 声明的 `source_repository` 及经 Git common-dir 验证归属上述仓库的 linked worktree，只有用户或项目规则明确采用 taskctl 时，才使用 `templates/task.md` 和 `taskctl start/run/close`。其他已授权的本地可逆开发沿用项目 Issue 或计划，并按目标行为定向验收。项目要求的研究准入、冻结、权限、发布或其他高风险门禁继续有效。
 - 对未登记的独立仓库，先读取适用的项目指令并核对当前分支、工作树及已有授权。项目没有明确要求该治理流程时，已授权的本地可逆开发采用项目已有 Issue/计划与定向测试、真实 diff 审查、适用构建等验收，不以登记或取得一次性豁免作为前置条件，也不自动修改台账。
 - 用户要求只做规格、设计或分析时，保持该范围；仓库未登记本身不能把已批准的实施任务改为仅交付规格。
 - 若已经调用工具并得到 `REPOSITORY_NOT_REGISTERED`，核对是否确属未登记独立仓库。满足上述未登记仓库的本地开发适用条件时，记录“未纳入 taskctl 管理，按项目验收”并继续；保留工具原始失败结果，不宣称 `taskctl` 通过或手写其受管状态。
 - 不将上述情况推广为所有 `BLOCKED` 的兜底。受管仓库的身份异常、锁冲突、证据失效、验收失败、无效 manifest、访问权限或项目明确门禁仍需定位处理。无法确认治理归属或具体授权时，只暂停依赖该判断的操作，继续独立工作。
 - 整个工作区的 preflight 仍可因 `UNREGISTERED_REPOSITORY` 报告不完整台账；该结果用于工作区治理验收，不能单独推导出每个未登记项目的本地开发都未获授权。不得把降级验收冒充工作区治理通过。
 - 公开发布、远程写入、生产操作、破坏性操作、研究准入或恢复已冻结/终止工作，继续依据具体授权和项目规则，不由本地开发路径授予权限。
+
+SignalNest 已归档并移除本地项目目录；可恢复备份位于
+`~/Library/Mobile Documents/com~apple~CloudDocs/工作资料/Codex归档/signal-nest/2026-10-03/`（iCloud 已上传并移除本地下载）。

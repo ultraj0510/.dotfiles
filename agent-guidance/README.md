@@ -22,7 +22,7 @@
 
 ## 其他维护边界
 
-- `skill-overrides/` 继续保存五个技能的指令覆盖文件，不是完整安装包，具体见其 README。
+- `skill-overrides/` 保存上游 Skill 的定向指令覆盖文件，不是完整安装包，具体见其 README。
 - `jp-investment-cycle` 已由 `jp-quant-sandbox/.agents/skills/` 管理，保持项目归属。
 - Matt Pocock 技能、系统技能及供应商插件不复制到本目录。
 - Claude `/swarm` 与 Codex `$swarm` 读取 `swarm.md` 中的共通规则；Claude `worker` 配置仍由 `../claude/agents/worker.md` 管理。

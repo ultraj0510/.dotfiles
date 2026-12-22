@@ -6,7 +6,7 @@ allowed_paths = ["src/", "tests/"]
 minimum_level = "L1"
 implementer = "replace-with-implementer-id"
 acceptance = [
-  { id = "focused-test", description = "Focused acceptance command passes", command = ["python3", "-m", "pytest", "tests/replace_me.py", "-q"] },
+  { id = "focused-test", description = "Focused acceptance command passes", command = ["python3", "-m", "pytest", "tests/replace_me.py", "-q"], input_paths = ["src/", "tests/"] },
 ]
 
 [risk]
@@ -35,6 +35,14 @@ irreversible_external_action = false
 # Reproduction
 
 # Acceptance
+
+`input_paths` lists every source file, dependency, and fixture that can affect
+an acceptance command. Do not omit a required input. Use repository-relative
+literal paths and end directory paths with `/`. Do not use wildcards. If omitted,
+taskctl uses `allowed_paths`. Every input path must stay within `allowed_paths`.
+Directory paths include tracked files and non-ignored untracked files. List each
+ignored dependency or fixture by its exact file path. taskctl checks the declared
+scope. It cannot infer whether the list contains every real dependency.
 
 # Stop conditions
 

@@ -457,6 +457,30 @@ def test_repository_discovery_does_not_recurse_or_scan_outside_root(tmp_path):
     assert str(outside) not in encoded
 
 
+def test_target_preflight_ignores_unrelated_unregistered_repository(tmp_path):
+    checker = load_checker()
+    runtime = tmp_path / "runtime view"
+    target = init_repo(runtime / "repo" / "sample")
+    manifest = write_manifest(tmp_path, {"sample": target})
+    unrelated = init_repo(runtime / "repo" / "unregistered")
+
+    targeted = checker.build_report(manifest, target)
+    workspace = checker.build_report(manifest)
+
+    assert targeted["status"] != "BLOCKED"
+    assert not any(
+        finding["code"] == "UNREGISTERED_REPOSITORY"
+        for finding in targeted["findings"]
+    )
+    assert str(unrelated.resolve()) in targeted["workspace"]["unregistered_repositories"]
+    assert workspace["status"] == "BLOCKED"
+    assert any(
+        finding["code"] == "UNREGISTERED_REPOSITORY"
+        and finding["details"]["path"] == str(unrelated.resolve())
+        for finding in workspace["findings"]
+    )
+
+
 def test_repository_root_symlink_escape_is_blocked_without_running_git_outside_runtime(
     tmp_path, monkeypatch
 ):

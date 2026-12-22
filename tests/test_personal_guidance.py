@@ -5,7 +5,7 @@ from pathlib import Path
 
 DOTFILES = Path(__file__).resolve().parents[1]
 GUIDANCE = DOTFILES / "agent-guidance" / "personal-workstyle.md"
-EXPECTED_SHA256 = "1e86978b29bcff35993e760c74a0875702cca52611147a9fc4a6160150ab43f1"
+EXPECTED_SHA256 = "38d74581e50c4ce8d77aa1025e59caca1950d9e06c0f0d16dc0f6056a5ef7074"
 
 
 def test_personal_guidance_matches_approved_content():

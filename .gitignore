@@ -11,3 +11,7 @@ cache/
 tasks/
 # Claude 应用同步的 claude.ai skills 缓存（经 ~/.claude/skills 链接落在此处）
 claude/skills/synced/
+# 技能同步留下的旧副本，以及指向本机安装目录的链接
+claude/skills/.trash/
+claude/skills/ego-browser
+claude/skills/paperclip

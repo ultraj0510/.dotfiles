@@ -124,7 +124,7 @@ symlinkは上書きしません。`templates` も同じ規則で配備します�
 ```bash
 /Users/fujie/code/scripts/preflight
 /Users/fujie/code/scripts/preflight --json
-/Users/fujie/code/scripts/preflight --repo /Users/fujie/code/repo/signal-nest
+/Users/fujie/code/scripts/preflight --repo /Users/fujie/code/repo/playcabinet
 ```
 
 `taskctl` はタスクMarkdownの手書き状態を信頼せず、現在のrisk trigger、preflight JSON、

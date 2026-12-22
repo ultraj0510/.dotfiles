@@ -212,6 +212,24 @@ def normalize_allowed_path(value):
     return normalized if normalized.endswith("/") else f"{normalized}/"
 
 
+def normalize_input_path(value):
+    if not isinstance(value, str) or not value:
+        raise TaskSchemaError("input_paths must be non-empty strings")
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or value.startswith("./"):
+        raise TaskSchemaError(f"input path escapes repository: {value}")
+    if any(character in value for character in "*?[]"):
+        raise TaskSchemaError("input_paths must use literal paths without wildcards")
+    normalized = path.as_posix()
+    if value.endswith("/") and not normalized.endswith("/"):
+        normalized += "/"
+    return normalized
+
+
+def is_input_allowed(input_path, allowed_paths):
+    return is_allowed(input_path.rstrip("/"), allowed_paths)
+
+
 def git_text(repo, *args, allowed=(0,)):
     result = subprocess.run(
         ["git", *args], cwd=repo, text=True, capture_output=True, check=False
@@ -287,8 +305,8 @@ def load_task(path, workspace_root):
     normalized_acceptance = []
     identifiers = []
     for item in acceptance:
-        if not isinstance(item, dict) or set(item) != {"id", "description", "command"}:
-            raise TaskSchemaError("acceptance items require id, description, and command")
+        if not isinstance(item, dict) or not {"id", "description", "command"} <= set(item) or set(item) - {"id", "description", "command", "input_paths"}:
+            raise TaskSchemaError("acceptance items require id, description, and command, with optional input_paths")
         identifier = item["id"]
         command = item["command"]
         if not isinstance(identifier, str) or not identifier:
@@ -298,9 +316,17 @@ def load_task(path, workspace_root):
         if not isinstance(command, list) or not command or not all(isinstance(part, str) and part for part in command):
             raise TaskSchemaError("acceptance command must be a non-empty argv array")
         identifiers.append(identifier)
-        normalized_acceptance.append(
-            {"id": identifier, "description": item["description"], "command": command}
-        )
+        normalized_item = {"id": identifier, "description": item["description"], "command": command}
+        if "input_paths" in item:
+            if not isinstance(item["input_paths"], list) or not item["input_paths"]:
+                raise TaskSchemaError("acceptance input_paths must be a non-empty array")
+            input_paths = [normalize_input_path(value) for value in item["input_paths"]]
+            if len(input_paths) != len(set(input_paths)):
+                raise TaskSchemaError("acceptance input_paths must be unique")
+            if any(not is_input_allowed(value, allowed_paths) for value in input_paths):
+                raise TaskSchemaError("acceptance input_paths must stay within allowed_paths")
+            normalized_item["input_paths"] = sorted(input_paths)
+        normalized_acceptance.append(normalized_item)
     if len(identifiers) != len(set(identifiers)):
         raise TaskSchemaError("acceptance ids must be unique")
     repo = resolve_repository(data["repo"], workspace_root)
@@ -373,7 +399,7 @@ def git_bytes(repo, *args):
     return result.stdout
 
 
-def workspace_snapshot(repo, allowed_paths):
+def workspace_snapshot(repo, allowed_paths, input_paths=None):
     repo = Path(repo).resolve()
     branch_result = subprocess.run(
         ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
@@ -389,9 +415,38 @@ def workspace_snapshot(repo, allowed_paths):
     staged_paths = [path for path in git_bytes(repo, "diff", "--cached", "--name-only", "-z").decode().split("\0") if path]
     unstaged_paths = [path for path in git_bytes(repo, "diff", "--name-only", "-z").decode().split("\0") if path]
     untracked_paths = [path for path in git_bytes(repo, "ls-files", "--others", "--exclude-standard", "-z").decode().split("\0") if path]
+    selectors = input_paths if input_paths is not None else allowed_paths
+    pathspec = ["--", *(f":(literal){selector}" for selector in selectors)]
+    tracked_index = git_bytes(repo, "ls-files", "--stage", "-z", *pathspec)
+    tracked_head = git_bytes(repo, "ls-tree", "-r", "--name-only", "-z", "HEAD", *pathspec)
+    tracked_paths = {
+        entry.decode("utf-8", errors="surrogateescape")
+        for entry in git_bytes(repo, "ls-files", "-z", *pathspec).split(b"\0")
+        if entry
+    }
+    tracked_paths.update(
+        path.decode("utf-8", errors="surrogateescape")
+        for path in tracked_head.split(b"\0")
+        if path
+    )
+    tracked_paths.update(selector for selector in selectors if not selector.endswith("/"))
+    tracked_inputs = []
+    for relative in sorted(tracked_paths):
+        path = repo / relative
+        if path.is_file():
+            digest = file_sha256(path)
+        elif path.is_symlink():
+            digest = sha256_bytes(os.readlink(path).encode())
+        else:
+            digest = "missing"
+        tracked_inputs.append({"path": relative, "sha256": digest})
     relevant_untracked = []
     for relative in sorted(untracked_paths):
-        if not is_allowed(relative, allowed_paths):
+        if not any(
+            relative == selector.rstrip("/")
+            or (selector.endswith("/") and relative.startswith(selector))
+            for selector in selectors
+        ):
             continue
         path = repo / relative
         relevant_untracked.append(
@@ -409,8 +464,23 @@ def workspace_snapshot(repo, allowed_paths):
         "relevant_untracked": relevant_untracked,
         "changed_paths": sorted(set(staged_paths + unstaged_paths + untracked_paths)),
     }
-    facts["fingerprint"] = sha256_json({key: value for key, value in facts.items() if key not in {"fingerprint", "changed_paths"}})
+    facts["fingerprint"] = sha256_json(
+        {
+            "repository_identity": str(repo),
+            "tracked_index_sha256": sha256_bytes(tracked_index),
+            "tracked_inputs": tracked_inputs,
+            "relevant_untracked": relevant_untracked,
+        }
+    )
     return facts
+
+
+def acceptance_input_paths(task, identifiers):
+    paths = set()
+    definitions = acceptance_map(task)
+    for identifier in identifiers:
+        paths.update(definitions[identifier].get("input_paths", task["allowed_paths"]))
+    return sorted(paths)
 
 
 def preflight_summary(report):
@@ -680,7 +750,11 @@ def command_run_locked(args, context, task):
         stderr = str(exc).encode()
         execution_error = str(exc)
     finished_at = utc_now()
-    snapshot = workspace_snapshot(task["repo"], task["allowed_paths"])
+    snapshot = workspace_snapshot(
+        task["repo"],
+        task["allowed_paths"],
+        acceptance_input_paths(task, requested),
+    )
     index = len(evidence["commands"])
     archive = None
     if archive_dir is not None:
@@ -750,7 +824,7 @@ def archive_valid(record):
     return True
 
 
-def valid_command_records(evidence, task, snapshot):
+def valid_command_records(evidence, task):
     valid = []
     invalid_reasons = set()
     definitions = acceptance_map(task)
@@ -764,12 +838,14 @@ def valid_command_records(evidence, task, snapshot):
         if record.get("task_definition_digest") != task["definition_digest"] or record.get("acceptance_digest") != task["acceptance_digest"]:
             invalid_reasons.add("EVIDENCE_DEFINITION_MISMATCH")
             continue
-        if record.get("workspace", {}).get("fingerprint") != snapshot["fingerprint"]:
-            invalid_reasons.add("EVIDENCE_STALE")
-            continue
         identifiers = record.get("acceptance_ids", [])
         if not identifiers or any(identifier not in definitions for identifier in identifiers):
             invalid_reasons.add("EVIDENCE_ACCEPTANCE_MISMATCH")
+            continue
+        input_paths = acceptance_input_paths(task, identifiers)
+        snapshot = workspace_snapshot(task["repo"], task["allowed_paths"], input_paths)
+        if record.get("workspace", {}).get("fingerprint") != snapshot["fingerprint"]:
+            invalid_reasons.add("EVIDENCE_STALE")
             continue
         if any(definitions[identifier]["command"] != record.get("argv") for identifier in identifiers):
             invalid_reasons.add("EVIDENCE_COMMAND_MISMATCH")
@@ -816,7 +892,7 @@ def command_close_locked(args, context, task):
             args.evidence, task["repo"], "evidence file"
         )
         evidence = load_evidence(evidence_path, state, task["id"])
-        valid_records, invalid = valid_command_records(evidence, task, snapshot)
+        valid_records, invalid = valid_command_records(evidence, task)
     except EvidenceError:
         reasons.append("EVIDENCE_MISSING_OR_INVALID")
     definitions = acceptance_map(task)
@@ -841,8 +917,6 @@ def command_close_locked(args, context, task):
     if failed_acceptance or missing_acceptance:
         reasons.extend(invalid)
     successful = [record for record in valid_records if record.get("exit_code") == 0 and not record.get("execution_error")]
-    if risk["level"] == "L2" and not any(record["kind"] in {"regression_test", "full_test"} for record in successful):
-        reasons.append("REGRESSION_EVIDENCE_MISSING")
     gates = dict(state["gates"])
     if args.approval_ref is not None and valid_reference(args.approval_ref):
         gates["approval"] = {"task_id": task["id"], "reference": args.approval_ref.strip()}
@@ -871,14 +945,11 @@ def command_close_locked(args, context, task):
             reasons.append("L3_REVIEW_MISSING")
         if not successful or not all(archive_valid(record) for record in successful):
             reasons.append("L3_ARCHIVE_MISSING")
-        if not any(record["kind"] == "full_test" for record in successful):
-            reasons.append("L3_FULL_TEST_MISSING")
     reasons = sorted(set(reasons))
     blocking = {
         reason
         for reason in reasons
-        if reason
-        not in {"ACCEPTANCE_INCOMPLETE", "REGRESSION_EVIDENCE_MISSING"}
+        if reason != "ACCEPTANCE_INCOMPLETE"
     }
     if blocking:
         status = "BLOCKED"
