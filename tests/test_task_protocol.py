@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -662,6 +663,38 @@ def test_nested_repository_content_is_part_of_the_fingerprint(tmp_path, tracked)
 
     after = [protocol.input_fingerprint(repo, item) for item in selectors]
     assert all(old != new for old, new in zip(before, after))
+
+
+def test_misspelled_case_never_hides_an_input_change(tmp_path):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    commit_file(repo, "src/Foo/a")
+    if not (repo / "src" / "foo").exists():
+        pytest.skip("file system is case-sensitive")
+
+    for selector in ("src/foo/", "src/foo/a", "SRC/", "src/Foo/A"):
+        with pytest.raises(protocol.EvidenceError, match="name on disk"):
+            protocol.input_fingerprint(repo, [selector])
+    protocol.input_fingerprint(repo, ["src/Foo/", "src/missing.txt"])
+
+
+@pytest.mark.parametrize("stored", ["NFC", "NFD"])
+@pytest.mark.parametrize("declared", ["NFC", "NFD"])
+@pytest.mark.parametrize("precompose", ["true", "false"])
+def test_unicode_spelling_never_hides_an_input_change(tmp_path, stored, declared, precompose):
+    protocol = load_protocol()
+    repo = init_repo(tmp_path / "repo")
+    if not sys.platform.startswith("darwin"):
+        pytest.skip("only macOS treats both spellings as one file")
+    git(repo, "config", "core.precomposeunicode", precompose)
+    name = "src/\u30c7\u30fc\u30bf"
+    changed = commit_file(repo, unicodedata.normalize(stored, name) + "/a")
+    selector = unicodedata.normalize(declared, name) + "/"
+    before = protocol.input_fingerprint(repo, [selector])
+
+    changed.write_text("value = 2\n")
+
+    assert protocol.input_fingerprint(repo, [selector]) != before
 
 
 def test_shared_command_evidence_is_judged_per_acceptance_item(tmp_path):

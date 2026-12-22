@@ -43,7 +43,8 @@ taskctl uses `allowed_paths`. Every input path must stay within `allowed_paths`.
 Directory paths include tracked files and non-ignored untracked files. List each
 ignored dependency or fixture by its exact file path. taskctl records a symbolic
 link by its target path. List the target file too if its content matters. An input
-path must not pass through a symbolic link. taskctl checks the declared scope. It
+path must not pass through a symbolic link. Its letter case must match the name on
+disk. taskctl checks the declared scope. It
 cannot infer whether the list contains every real dependency.
 
 Evidence covers work tree content and the executable bit. If the work tree does not

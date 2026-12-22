@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import tomllib
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -408,8 +409,25 @@ def git_paths(repo, *args):
 
 
 def selector_root(selector):
-    root = selector.rstrip("/")
+    root = nfc(selector.rstrip("/"))
     return "" if root in {"", "."} else root
+
+
+def nfc(path):
+    # macOS treats composed and decomposed names as the same file.
+    return unicodedata.normalize("NFC", path)
+
+
+def has_exact_spelling(repo, relative):
+    """Return False if a case-insensitive file system resolves a different spelling."""
+    parent = repo
+    for part in PurePosixPath(relative).parts:
+        if not os.path.lexists(parent / part):
+            return True
+        if part not in {nfc(name) for name in os.listdir(parent)}:
+            return False
+        parent = parent / part
+    return True
 
 
 def is_selected(path, roots):
@@ -447,6 +465,8 @@ def input_facts(repo, selectors):
     for root in roots:
         if root and has_symlink_parent(repo, root):
             raise EvidenceError(f"input path passes through a symbolic link: {root}")
+        if root and not has_exact_spelling(repo, root):
+            raise EvidenceError(f"input path does not match the name on disk: {root}")
     candidates = set(git_paths(repo, "ls-files", "--others", "--exclude-standard", "-z"))
     commits = {}
     for entry in git_paths(repo, "ls-files", "--stage", "-z"):
@@ -460,11 +480,12 @@ def input_facts(repo, selectors):
     facts = {}
     for candidate in candidates:
         relative = candidate.rstrip("/")
-        if is_selected(relative, roots):
+        name = nfc(relative)
+        if is_selected(name, roots):
             nested_roots = [""]
         else:
             nested_roots = [
-                root[len(relative) + 1 :] for root in roots if root.startswith(f"{relative}/")
+                root[len(name) + 1 :] for root in roots if root.startswith(f"{name}/")
             ]
         if not nested_roots:
             continue
@@ -475,8 +496,8 @@ def input_facts(repo, selectors):
                 selected.add(relative)
             elif (nested / ".git").exists():
                 facts[relative] = {"type": "repository"}
-                for name, value in input_facts(nested, nested_roots).items():
-                    facts[f"{relative}/{name}"] = value
+                for path, value in input_facts(nested, nested_roots).items():
+                    facts[f"{relative}/{path}"] = value
             elif candidate in commits:
                 facts[relative] = {"type": "repository", "commit": commits[candidate]}
         elif nested_roots == [""]:
