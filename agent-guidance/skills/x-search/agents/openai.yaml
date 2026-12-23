@@ -1,0 +1,4 @@
+interface:
+  display_name: "X 帖子搜索"
+  short_description: "用 ego-lite 和 Grok 网页免费额度检索公开帖子并核对 X 原文"
+  default_prompt: "用 $x-search 查一下 @NASA 最近的一条公开帖子，附原帖链接和中文摘要。"
