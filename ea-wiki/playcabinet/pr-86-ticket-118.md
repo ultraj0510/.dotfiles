@@ -25,3 +25,4 @@
 - 2026-12-26，派 Astra 主持 #86 收尾：裁定 R3-1、merge main `359a9ea6`、改票 123/124 Status、全量检查、推送、重新打包并清理旧成品、备份真实库后用 Playwright 驱动新成品复验 Xenoblade、决定合并。需要 Nintendo 登录时停下找用户。
 - 2026-12-26，Astra 报告：#86 推送到 `7ebfe1e8`，全量检查、195 项冒烟、6 项成品测试通过，真实库已备份。新成品启动后卡在 macOS 钥匙串 SecurityAgent 对话框（主进程阻塞在 SecItemCopyMatching），需用户在系统对话框处理。通行证未改、未同步。重新打包后的成品读取旧钥匙串项会触发此提示，以后每次换签名或重新打包都可能出现。
 - 2026-12-26，Astra 暂不合并 #86：R3-1 记入票 133:7 作为已知限制；新成品在 PR 工作树 outputs/mac，旧包已清理；真实库备份在 `~/Library/Application Support/PlayCabinet v2 backup PR86 20261226-133059/closed.sqlite`（完整性检查通过）。数据库中 Xenoblade 升级通行证手工值为「未所有」，详情因钥匙串阻塞只显示「すべてのコンテンツ」、同步停在「同期の準備中」。待用户处理钥匙串后，通知 Astra 原线程继续。
+- 2026-12-26，用户在外，批准 Astra 代点钥匙串窗口；computer use 被系统拒绝（见 [[real-account-acceptance]]）。#86 head `7ebfe1e8`，等用户回到电脑处理弹窗后继续。可向用户提议：给打包产物固定代码签名身份，避免每次重新打包都触发钥匙串授权。

@@ -9,3 +9,4 @@
 - 2026-12-26，规则改动本地提交于 playcabinet 分支 `t3/delegate-acceptance-rules` `fb30dd7e`，主 Agent 核对过 diff 只改三行、两份文件一致。待用户同意推送。
 - 2026-12-26，规则改动以 PR #91（head `d31c1808`，含第 59 行合并交给 Astra）提交，主 Agent 核对 diff 只改 25、37、59、60 行。已派 Astra 决定合并。
 - 2026-12-26，Astra 合并 PR #91（merge `a7bc18b0`），规则自此生效。
+- 2026-12-26，确证限制：Codex computer use 拒绝操作系统安全窗口，原文 `Computer Use is not allowed to use the app 'com.apple.SecurityAgent' for safety reasons.` 钥匙串授权弹窗只能由用户本人处理，属于「用户只负责凭据」的范围。
