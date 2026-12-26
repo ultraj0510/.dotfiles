@@ -50,3 +50,4 @@
 - 2026-12-26，Astra 报告：#86 旧成品与 VGC 会话目录已删，未发现其他带 #86 迁移的成品（扫描有 905 条访问错误）。文档分支 `docs/nintendo-history-and-migration-safety` `5216ad7d` 未推送：票 136 wontfix、票 138（今后同步去重，无需迁移）、票 139（历史合并，依赖 138，需迁移），规则写明用 `PLAYCABINET_DATA_DIR` 指定副本。main 仍有重复问题（nintendo-sync.ts:74、save-sync.ts:39）。已派 Opus 审查。
 - 2026-12-26，Opus 审查 `5216ad7d`：1 项阻塞。`PLAYCABINET_DATA_DIR` 只隔离数据库，副本仍带真实登录会话并默认启动同步，钥匙串条目共用，变量缺失时静默回退真实库（代码阅读，未启动验证）。票 138、139 另有非阻塞缺口。已发回 Astra 修改，并让其新建“一条命令生成隔离副本”的 proposed 票。以后委派副本验收时，要写明关闭启动同步、移除副本内凭据和登录分区。
 - 2026-12-26，Astra 修完审查意见 `1028e630`：硬性规则留在 AGENTS.md，步骤在 `docs/migration-acceptance.md`；新增票 140（一条命令生成隔离副本、未合并迁移构建拒开真实库，proposed）。主 Agent 核对 diff 与 main.ts 后确认阻塞已解决，放行推送，合并由 Astra 决定。票 138、139、140 待用户确认。
+- 2026-12-26，主 Agent 只读查真实库：86 条 Nintendo 记录中只有 1 组跨机型重复（Xenoblade Definitive Edition，旧 Switch 记录 unavailable），无大小写变体。用户同意：138 先做、140 第二（票 107 验收前完成）、139 暂缓。PR #96 合并后派 138 实施。
