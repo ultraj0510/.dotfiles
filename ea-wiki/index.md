@@ -4,6 +4,7 @@ ea 技能的长期记忆。每页只写一件事，所有论断带日期或 comm
 
 ## 用户偏好
 
+- [真实账号验收由谁做](user/real-account-acceptance.md)：2026-12-26 起由 Agent 做，用户只管凭据和登录。
 - [wiki 位置](user/wiki-location.md)：2026-12-26 用户选定 `~/.dotfiles/ea-wiki`。
 
 ## ea 自身做法
