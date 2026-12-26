@@ -35,3 +35,4 @@
 - 2026-12-26，用户点「始终允许」后 Astra 继续：Xenoblade 通行证已从「未所有」恢复为「不明」；游玩记录同期済み；VGC 同步返回「ログインが必要です」，等用户登录 Nintendo Account。真实库完整性与备份对比无丢失。#86 head `7ebfe1e8` 未合并。
 - 2026-12-26，Nintendo 登录页报错（display_error，参考码 0.4edb0760.1798269584.28cf77b6）。Astra 隔离 Electron 会话实测同一入口能正常显示密码表单；页面提示该端末不能用 passkey；12-17 真实验收曾成功且此后模块与 Electron 未变。判断为 Nintendo 临时或会话异常（推测）。建议用户用密码方式重试。
 - 2026-12-26，真实 VGC 会话目录无 Cookies 文件；应用内 VGC「ログアウト」后登录表单恢复正常（游玩记录仍接続済み）。推测旧会话残留状态导致 display_error，具体数据未定位。可考虑另开票：登录报错时提示先登出重试。
+- 2026-12-26，NetLog 诊断：密码 POST 后 AkamaiGHost 返回无 Location 的 302，随后 display_error；无 Cookie 写入拒绝；真实分区无 Cookies 文件、启动报 `Unable to create cache`；CSP 拦截一个 `blob:` Worker（疑影响 Akamai 传感器，推测）。#86 暂缓合并，派 Astra 写票 137 只读调查 CSP 来源与持久化失败，修复方案先报主 Agent（#86 已用 3/4 次尝试）。
