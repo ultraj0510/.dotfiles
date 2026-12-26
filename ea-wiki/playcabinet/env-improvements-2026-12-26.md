@@ -13,3 +13,4 @@
 - 2026-12-26，Opus 5.6 审查票 130 `b09561e5`：可推送，无阻断。低级遗留：不识别围栏代码块、规则 B 只认精确「验收清单」标题、首词按空白切分。合并顺序定为先 130 后 #86；#86 需改 123:11 为 `## Status` + `proposed 待排期`，124:13 为 `proposed 待排期`。另发现票 41 已随 PR #51 合入但仍 `ready-for-agent`、验收全未勾。已派 Astra 合并 main、跑全量检查、推送建 PR 并决定合并。
 - 2026-12-26，用户就 31-*.png 说「这个你定就行」。主 Agent 决定：冒烟测试默认把截图写到 git 忽略的位置，显式环境变量才写回 evidence；确认来源后再恢复主 checkout 与 #86 工作树里那 9 个文件。立为票 134，派 Sol 6.2 high 实施。
 - 2026-12-26，Astra 合并票 130 PR #93（merge `359a9ea6`），合并前 `npm run check` 与 smoke 184 项通过。票据检查自此在 main 生效。
+- 2026-12-26，Sol 完成票 134，分支 `t3/smoke-evidence-output` `0a3b3628`（未推送）。来源确证为 `tests/desktop/steam-history.spec.ts:129`，截图默认写 `test-results/`，`PLAYCABINET_UPDATE_EVIDENCE=1` 才写回。实施者报告基线 smoke 有 1 项 Nintendo 场景 PC-51-04 失败，修复后 184 项通过，可能是不稳定用例（待审查判断）。主 Agent 把主 checkout 的 9 个 31-*.png 备份到 session scratchpad 的 31-png-backup/ 后恢复为已提交版本。已派 Opus 5.6 审查。
