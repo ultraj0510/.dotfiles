@@ -180,3 +180,5 @@
 - 新包：`/Users/fujie/.t3/worktrees/playcabinet/t3-e181984e-1b452820cbb07055/outputs/mac/PlayCabinet-darwin-arm64/PlayCabinet.app`，guard=false。日用版仍为 `f3f7ad89`，建议攒到下次一起换。
 - 成品迁移测试退出附近有 ICU 资源读取错误日志，原因未确认，测试全过。
 - 等用户：确认 7 笔套装；最早 Steam 购买是否 2019 年 2 月；是否查 36 款成就失败原因；是否把「Sol 实施用 medium」写入全局规则。
+- 用户同意按建议来：日用版暂不换包；「Sol 实施用 medium」已写入全局规则，审查仍为 high；已派 Astra 只读排查 36 款成就失败，不改代码。
+- 仍等用户：确认 7 笔套装；最早 Steam 购买是否 2019 年 2 月。
