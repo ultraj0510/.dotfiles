@@ -6,6 +6,10 @@ ea 技能的长期记忆。每页只写一件事，所有论断带日期或 comm
 
 - [wiki 位置](user/wiki-location.md)：2026-12-26 用户选定 `~/.dotfiles/ea-wiki`。
 
+## ea 自身做法
+
+- [子 Agent 委派写法](ea/briefing-practice.md)：不要求重读 AGENTS.md、新工作树先 npm ci、写明完成后的 Status。
+
 ## playcabinet
 
 - [选票顺序](playcabinet/ticket-selection.md)：按走查索引建议顺序领取，Status 字段不可单独信任。
