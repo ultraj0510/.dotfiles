@@ -60,3 +60,5 @@
 - 2026-12-26，用户同意缩小票 140：一条命令生成隔离副本并打开，含未合并迁移的构建拒开真实库；不做防伪造、防篡改、硬链接检测。派 Astra 实施（第 1 次尝试，`feat/v2-140-isolated-acceptance`），提交后待 Opus 审查。
 - 2026-12-26，票 138 经 PR #97 合并 `4d00936c`。Astra 用打包测试副本（模拟凭据与网络）验收换机、共存、日语冲突提示和重试。用户在用的成品仍是 `dddd1cb6`，不含此修复；待票 140 合并后一起重新打包，减少钥匙串弹窗。
 - 2026-12-26，Astra 完成票 140 第 1 次实施 `907aee58`（未推送），命令 `npm run migration:open -- <成品> <源资料库>`。自报 check、184 项冒烟、11 项成品测试通过。派 Opus 审查并尝试绕过保护。
+- 2026-12-26，Opus 审查票 140 `907aee58`：1 项阻塞。拦截后 `app.quit()` 仍让 Electron 在默认 `playcabinet`（即 Swift 版 `PlayCabinet`）目录写入 `Local State`、`GPUPersistentCache`；成品测试只设 `HOME` 不隔离原生路径，需 `CFFIXED_USER_HOME`，已在真实 Swift 目录留下这两项（19:41:21，共 57 字节，`library.sqlite` 仍为 11-29 未变）。残留待用户同意后删除。第 2 次修改已派 Astra。
+- 主 Agent 发现在用成品 PID 36782 带 `--remote-debugging-port=0` 运行（Astra 同步时启动）。换新成品时用普通方式启动。以后委派用 Playwright 驱动用户成品时，要求结束后以普通方式重开。
