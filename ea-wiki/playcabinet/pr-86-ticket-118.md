@@ -63,3 +63,4 @@
 - 2026-12-26，Opus 审查票 140 `907aee58`：1 项阻塞。拦截后 `app.quit()` 仍让 Electron 在默认 `playcabinet`（即 Swift 版 `PlayCabinet`）目录写入 `Local State`、`GPUPersistentCache`；成品测试只设 `HOME` 不隔离原生路径，需 `CFFIXED_USER_HOME`，已在真实 Swift 目录留下这两项（19:41:21，共 57 字节，`library.sqlite` 仍为 11-29 未变）。残留待用户同意后删除。第 2 次修改已派 Astra。
 - 主 Agent 发现在用成品 PID 36782 带 `--remote-debugging-port=0` 运行（Astra 同步时启动）。换新成品时用普通方式启动。以后委派用 Playwright 驱动用户成品时，要求结束后以普通方式重开。
 - 2026-12-26 20:07，经用户同意，把 Swift 目录两项测试残留移到废纸篓，目录只剩 `extra` 和未变的 `library.sqlite`。已告知 Astra 以此为测试隔离的核对基线。
+- 2026-12-26，票 140 第 2 次修改 `0735eefc`：主 Agent 逐行核对通过，Swift 目录无新增写入；831 项 Vitest、38 场景、186 冒烟、11 成品测试通过（首轮 check 有 1 项 PlayStation 横幅重试超时，复跑通过，属第三个偶发失败）。已放行 Astra 推送、合并，并从 main 打正式成品到 `~/Applications/PlayCabinet.app`，由用户本人切换。旧成品 `PlayCabinet-main-dddd1cb6` 待切换后经同意删除。
