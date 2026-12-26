@@ -5,3 +5,4 @@
 - 2026-12-26，委派实施时要写明本票完成后 Status 改成什么（playcabinet 已有写法为 `done`），否则实施者会勾完验收项却留着 `ready`，见 [[stale-ticket-status]]。
 
 来源：T3 子线程「复盘票 70 实施会话」。
+- 2026-12-26，经 delegate_task 请求 `claude-sonnet-5-6` 的对抗验证，提供方报告实际运行 `claude-opus-5-6`。请求的型号不一定被尊重，回报里要核对并告知用户。
