@@ -12,3 +12,4 @@
 - 2026-12-26，Sol 完成票 130，分支 `t3/ticket-status-check` `b09561e5`（未推送）：新增 `scripts/check-tickets.mjs` 与单测，接入所有 check 范围；web、desktop 加 BDD 类型检查与步骤 lint；规范化 9 张票的 Status 首词。实施者自报全量 check 通过、校验 122 张票。#86 在 `4aaa4f75` 时票 123 缺 `## Status`、124「待排期」不在词表，会被拦下；两 PR 合并顺序待定。已派 Opus 5.6 独立审查。
 - 2026-12-26，Opus 5.6 审查票 130 `b09561e5`：可推送，无阻断。低级遗留：不识别围栏代码块、规则 B 只认精确「验收清单」标题、首词按空白切分。合并顺序定为先 130 后 #86；#86 需改 123:11 为 `## Status` + `proposed 待排期`，124:13 为 `proposed 待排期`。另发现票 41 已随 PR #51 合入但仍 `ready-for-agent`、验收全未勾。已派 Astra 合并 main、跑全量检查、推送建 PR 并决定合并。
 - 2026-12-26，用户就 31-*.png 说「这个你定就行」。主 Agent 决定：冒烟测试默认把截图写到 git 忽略的位置，显式环境变量才写回 evidence；确认来源后再恢复主 checkout 与 #86 工作树里那 9 个文件。立为票 134，派 Sol 6.2 high 实施。
+- 2026-12-26，Astra 合并票 130 PR #93（merge `359a9ea6`），合并前 `npm run check` 与 smoke 184 项通过。票据检查自此在 main 生效。
