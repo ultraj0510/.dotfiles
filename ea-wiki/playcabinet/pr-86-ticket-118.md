@@ -10,3 +10,4 @@
 - 2026-12-26，Opus 5.6 独立审查 `dee7bc0d`：有条件可合并。中级发现 1（save-sync 取最小 id，旧 Switch 重复条目吞掉 Switch 2 时长，相对 main 回归，审查者临时库复现）须合并前修。发现 3 账户绑定不核对、4 Nintendo 会话 Cookie 未加密（Steam 等分区同样）、5 借出卡、6 同 ID 双卡、7 通行证回退名分支。来源：T3 子线程「独立审查 PR #86 票 118」。
 - 2026-12-26，按 [[astra-delegation]]（合并与范围决定委托 Astra），派 Astra 6.3 medium 在 PR 工作树修发现 1，并决定 3 至 7 本 PR 修或另立票。结果待记录。
 - 迁移顺序：票 107 分支 `feat/v2-107-hardware-photos` 的 `0031_hardware_photos` when=1796840927536 小于 #86 的 0038，#86 合并后 107 必须重新生成迁移并加从 0038 升级的用例，否则已升级的真实库会静默跳过建表。
+- 2026-12-26，Sol 用 Codex computer use 验证失败：确认运行中的成品基于 `1344d0b2`（打包于 2026-12-17 00:40 JST，路径在 PR 工作树 outputs/mac），但读取 PlayCabinet 窗口多次超时，停在第一步，未点按钮、未同步。Xenoblade 状态仍未知。因 Astra 修发现 1 会改同步逻辑，复验应在修复后的新成品上做。
