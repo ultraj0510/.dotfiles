@@ -8,3 +8,4 @@
 - 同日用户同意：规则分支与票状态分支推送建 PR；第 59 行合并改由 Astra 决定。见 [[real-account-acceptance]]、[[stale-ticket-status]]。
 - 实施顺序：同项目最多 3 个并行实施任务，(1)(2) 等有空位再派。规则 (1) 在 main 上会把 45、53、62、64、70 判为违规，需在票状态 PR 合并后或基于其分支实施。
 - 2026-12-26，(1)(2) 合为票 130（编号 125 至 129 被 PR #86 占用），派 Sol 6.2 high 基于 `27aea9bd` 在独立 worktree 实施。票 70 在 main 仍为 `ready`，其修正在票 70 PR 里，票 130 的 PR 须在其后合并。
+- 2026-12-26，票 70 收尾时发现 `npm run test:smoke` 会重新生成 `.scratch/playcabinet-v2/evidence/31-*.png`。主 checkout 与 #86 工作树里那 9 个 PNG 的未提交改动很可能就是冒烟测试的副产物，不是用户的手工改动（推测，未核实）。待向用户提议。
