@@ -28,3 +28,4 @@
 - 2026-12-26，用户在外，批准 Astra 代点钥匙串窗口；computer use 被系统拒绝（见 [[real-account-acceptance]]）。#86 head `7ebfe1e8`，等用户回到电脑处理弹窗后继续。可向用户提议：给打包产物固定代码签名身份，避免每次重新打包都触发钥匙串授权。
 - 2026-12-26，用户同意调查固定签名身份。派 Astra 只读调查并写票 136（stable-mac-signing），不动运行中应用与钥匙串。
 - 2026-12-26，签名调查结论：新旧成品均 `Signature=adhoc`、无 TeamIdentifier，designated requirement 各自只匹配自己的 cdhash（`927fb371…` 与 `6e78039c…`），交叉验证退出 3；`scripts/package-mac.mjs:94` 启用 ad-hoc 重签；本机 0 个可用签名身份。推测为弹窗根因（未直接查看钥匙串项）。推荐本机长期复用一张自签名代码签名证书，需用户在钥匙串访问中创建。票 136 在分支 `t3/macos-stable-signing` `1ad3122f`（proposed，未推送）。
+- 2026-12-26，用户确认没有 Apple 开发者账号，票 136 走自签名证书。派原签名调查 Astra 线程继续实施（环境变量指定身份，缺失时回退 ad-hoc），提交不推送，待独立审查。
