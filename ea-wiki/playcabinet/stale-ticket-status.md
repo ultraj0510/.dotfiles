@@ -18,3 +18,5 @@
 2026-12-26，retro 发现票 70 实施后验收全勾但 Status 仍为 `ready`；另有 02 至 09、14 至 17 共 12 张为 `done` 但有未勾项（可能有意保留人工验收）。retro 建议新增 `scripts/check-tickets.mjs` 接入 `check-v2.mjs`，已向用户提议，结果待记录。
 
 2026-12-26，票状态修正以 PR #90（head `d2b16c37`）提交，已派 Astra 决定合并。
+
+2026-12-26，Astra 合并 PR #90（merge `27aea9bd`）。主 Agent 把主 checkout 的 main 快进到 `27aea9bd`。

@@ -8,3 +8,4 @@
 - 2026-12-26，用户又决定界面验收也交给 Astra（computer use 或 Playwright 驱动打包版）。里程碑票 01、07、10、17 的检查点同样由 Astra 确认。已派 Luna 改 playcabinet AGENTS.md 与 CLAUDE.md 第 25、37、60 行，本地提交待推送。第 59 行「合并仍由用户决定」未改，与 2026-12-12 合并委托 Astra 的说法不一致，待用户决定。
 - 2026-12-26，规则改动本地提交于 playcabinet 分支 `t3/delegate-acceptance-rules` `fb30dd7e`，主 Agent 核对过 diff 只改三行、两份文件一致。待用户同意推送。
 - 2026-12-26，规则改动以 PR #91（head `d31c1808`，含第 59 行合并交给 Astra）提交，主 Agent 核对 diff 只改 25、37、59、60 行。已派 Astra 决定合并。
+- 2026-12-26，Astra 合并 PR #91（merge `a7bc18b0`），规则自此生效。
