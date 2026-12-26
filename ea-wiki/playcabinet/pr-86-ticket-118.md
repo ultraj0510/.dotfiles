@@ -7,3 +7,6 @@
 - 2026-12-26，合并前缺一次非 Codex 的独立审查（涉及迁移 0031 至 0038 和登录会话）。当日已派 Opus 5.6 medium 只读审查，结果待记录。
 - PR 同时改了 issues/README.md、118、123、124 票文件和 `apps/web/src/library-games.tsx`，与票 70 和票状态修正有重叠，见 [[2026-12-26-next-ticket]]、[[stale-ticket-status]]。
 - 2026-12-26，用户问能否让 Codex 用 computer use 代为确认 Xenoblade 通行证，视为对这一步的破例授权（此前 2026-12-12 起真实账号验收留给用户）。本机 Codex CLI 0.180.0 的 `computer_use` 功能已启用。当日派 Sol 6.2 high 执行，禁止输入凭据，需重新登录时停下。结果待记录。
+- 2026-12-26，Opus 5.6 独立审查 `dee7bc0d`：有条件可合并。中级发现 1（save-sync 取最小 id，旧 Switch 重复条目吞掉 Switch 2 时长，相对 main 回归，审查者临时库复现）须合并前修。发现 3 账户绑定不核对、4 Nintendo 会话 Cookie 未加密（Steam 等分区同样）、5 借出卡、6 同 ID 双卡、7 通行证回退名分支。来源：T3 子线程「独立审查 PR #86 票 118」。
+- 2026-12-26，按 [[astra-delegation]]（合并与范围决定委托 Astra），派 Astra 6.3 medium 在 PR 工作树修发现 1，并决定 3 至 7 本 PR 修或另立票。结果待记录。
+- 迁移顺序：票 107 分支 `feat/v2-107-hardware-photos` 的 `0031_hardware_photos` when=1796840927536 小于 #86 的 0038，#86 合并后 107 必须重新生成迁移并加从 0038 升级的用例，否则已升级的真实库会静默跳过建表。
