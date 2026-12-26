@@ -10,3 +10,4 @@
 - 2026-12-26，(1)(2) 合为票 130（编号 125 至 129 被 PR #86 占用），派 Sol 6.2 high 基于 `27aea9bd` 在独立 worktree 实施。票 70 在 main 仍为 `ready`，其修正在票 70 PR 里，票 130 的 PR 须在其后合并。
 - 2026-12-26，票 70 收尾时发现 `npm run test:smoke` 会重新生成 `.scratch/playcabinet-v2/evidence/31-*.png`。主 checkout 与 #86 工作树里那 9 个 PNG 的未提交改动很可能就是冒烟测试的副产物，不是用户的手工改动（推测，未核实）。待向用户提议。
 - 2026-12-26，Sol 完成票 130，分支 `t3/ticket-status-check` `b09561e5`（未推送）：新增 `scripts/check-tickets.mjs` 与单测，接入所有 check 范围；web、desktop 加 BDD 类型检查与步骤 lint；规范化 9 张票的 Status 首词。实施者自报全量 check 通过、校验 122 张票。#86 在 `4aaa4f75` 时票 123 缺 `## Status`、124「待排期」不在词表，会被拦下；两 PR 合并顺序待定。已派 Opus 5.6 独立审查。
+- 2026-12-26，Opus 5.6 审查票 130 `b09561e5`：可推送，无阻断。低级遗留：不识别围栏代码块、规则 B 只认精确「验收清单」标题、首词按空白切分。合并顺序定为先 130 后 #86；#86 需改 123:11 为 `## Status` + `proposed 待排期`，124:13 为 `proposed 待排期`。另发现票 41 已随 PR #51 合入但仍 `ready-for-agent`、验收全未勾。已派 Astra 合并 main、跑全量检查、推送建 PR 并决定合并。
