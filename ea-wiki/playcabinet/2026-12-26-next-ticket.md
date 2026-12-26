@@ -1,0 +1,12 @@
+# 2026-12-26 下一张票整理
+
+来源：Astra 6.3 medium 子 Agent 只读调查，HEAD `ultraj0510/playcabinet@6e83ca49`，T3 子线程「整理 playcabinet 下一张票」。
+
+- 建议 70「网格只占一个 Tab 停靠点」（`.scratch/playcabinet-v2/issues/70-grid-keyboard-tab-stop.md`）：走查顺序中最早未实现、`Blocked by none`、`ready`，改动限于 Web 前端，无需拆票。场景 `PC-70-01`、`PC-70-02` 当时只在票面，需新增 feature。
+- 其他候选：55（测试技术债，Nintendo 夹具）、75（解锁 100 再到 101）、108（硬件收藏，依赖 106、104 已合并，需同时验收备份恢复）。
+- 99、119 需要用户先定内容范围；120 至 122 为提案。
+- PR #86（票 118，head `dee7bc0d`）当时未合并，同样改 `apps/web/src/library-games.tsx`，与 70 集成时需复核。
+- 用户待决：是否按走查顺序领取 70。决定结果待记录。（2026-12-26 已由下一条取代）
+- 2026-12-26，用户决定领取 70。实施交给 Sol 6.2 high，在独立 worktree 进行，审查后再推送。
+
+相关：[[ticket-selection]]、[[stale-ticket-status]]
