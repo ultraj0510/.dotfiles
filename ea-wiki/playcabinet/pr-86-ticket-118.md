@@ -38,3 +38,4 @@
 - 2026-12-26，NetLog 诊断：密码 POST 后 AkamaiGHost 返回无 Location 的 302，随后 display_error；无 Cookie 写入拒绝；真实分区无 Cookies 文件、启动报 `Unable to create cache`；CSP 拦截一个 `blob:` Worker（疑影响 Akamai 传感器，推测）。#86 暂缓合并，派 Astra 写票 137 只读调查 CSP 来源与持久化失败，修复方案先报主 Agent（#86 已用 3/4 次尝试）。
 - 2026-12-26，用户在普通浏览器用同一账号密码登录 accounts.nintendo.com 成功，确认问题在应用侧。Astra 查 CSP 为 Nintendo 自带、非我方注入；持久化假设（分区在 sessionData 外受网络沙箱限制）与 12-17 成功矛盾，待核对。票 137 本地提交 `45cf3d91`，作独立票基于 #86。已让 Astra 列差异与合规修复方案（不伪装 UA 绕风控）。
 - 2026-12-26，单变量试验：临时成品把 VGC 会话根改到 sessionData（方案 A 符号链接被应用自身检查拒绝），空白临时库，用户提交密码后仍失败。待 Astra 看 Cookie 是否落盘以排除持久化，并评估合规替代方案与 #86 能否带已知限制或开关合并。
+- 2026-12-26，试验 B 结论：Cookie 正常落盘（4 条持久 Cookie，`Unable to create cache` 消失），请求链不变，密码 POST 仍被 AkamaiGHost 无 Location 302。排除持久化。无公开合规等价接口；浏览器登录后导入 Cookie 违反票 118 会话隔离。Astra 不建议带已知限制合并 #86，建议从 main 拆出游玩记录修复单独交付。票 137 `ab7f9ec1` 未推送，临时目录 /private/tmp/pc137.FsC7Tb94 保留。待用户定方向。
