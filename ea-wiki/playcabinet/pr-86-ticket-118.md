@@ -31,3 +31,4 @@
 - 2026-12-26，用户确认没有 Apple 开发者账号，票 136 走自签名证书。派原签名调查 Astra 线程继续实施（环境变量指定身份，缺失时回退 ad-hoc），提交不推送，待独立审查。
 - 2026-12-26，票 136 实施完成：`t3/macos-stable-signing` `2045655`，环境变量 `PLAYCABINET_MAC_SIGN_IDENTITY`，未配置时回退 ad-hoc 并提示；`test:package:mac` 7 项通过；固定证书路径未实测（本机无证书）。未推送，已派 Opus 独立审查。
 - 2026-12-26，Opus 审查票 136：两项阻塞。(1) osx-sign 二次 `find-identity -v` 不带 codesigning 策略，自签名证书可能查不到，需 `identityValidation: false`；(2) 据 Apple 开源 securityd，非 Apple 证书的钥匙串分区按 cdhash，固定自签名可能仍每版弹窗一次（未实测）。已发回 Astra 修复（第 2 次尝试），并把效果改为未证实，A→B 实测作为合并前提。
+- 2026-12-26，票 136 第 2 次实施 `9951fc0`：修复 identityValidation 与失败残留成品，成品测试 9 项通过。本机只读证据：`PlayCabinet Safe Storage` 有 1 个 cdhash 分区、0 个 teamid 分区，支持“自签名仍每版弹窗”的判断。未推送、未复审，建议暂停此票，待用户决定。
