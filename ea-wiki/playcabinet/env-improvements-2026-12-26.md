@@ -14,3 +14,4 @@
 - 2026-12-26，用户就 31-*.png 说「这个你定就行」。主 Agent 决定：冒烟测试默认把截图写到 git 忽略的位置，显式环境变量才写回 evidence；确认来源后再恢复主 checkout 与 #86 工作树里那 9 个文件。立为票 134，派 Sol 6.2 high 实施。
 - 2026-12-26，Astra 合并票 130 PR #93（merge `359a9ea6`），合并前 `npm run check` 与 smoke 184 项通过。票据检查自此在 main 生效。
 - 2026-12-26，Sol 完成票 134，分支 `t3/smoke-evidence-output` `0a3b3628`（未推送）。来源确证为 `tests/desktop/steam-history.spec.ts:129`，截图默认写 `test-results/`，`PLAYCABINET_UPDATE_EVIDENCE=1` 才写回。实施者报告基线 smoke 有 1 项 Nintendo 场景 PC-51-04 失败，修复后 184 项通过，可能是不稳定用例（待审查判断）。主 Agent 把主 checkout 的 9 个 31-*.png 备份到 session scratchpad 的 31-png-backup/ 后恢复为已提交版本。已派 Opus 5.6 审查。
+- 2026-12-26，Opus 5.6 审查票 134：可推送，无阻断。PC-51-04 是既有偶发失败，`tests/bdd/steps/desktop/nintendo-store.steps.ts:135`，推测 `apps/web/src/game-content.tsx:210` 的非受控 `<details>` 重挂载后收起，可能是用户可见缺陷。已派 Astra 立票 135、merge main、全量检查、推送建 PR 并决定合并。
