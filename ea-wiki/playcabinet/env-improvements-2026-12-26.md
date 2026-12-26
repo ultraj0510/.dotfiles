@@ -1,0 +1,9 @@
+# 2026-12-26 环境改进决定
+
+来源：票 70 实施会话 retro（T3 子线程「复盘票 70 实施会话」）；用户 2026-12-26 回复「都按照你建议来」。
+
+- 采纳，待实施：(1) 新增 `scripts/check-tickets.mjs` 接入 `scripts/check-v2.mjs`，Status 首词固定词表；验收全勾时 Status 不得为 `ready`、`ready-for-agent`、`in-progress`；反向（`done` 但有未勾项，02 至 09、14 至 17 共 12 张）不报错；AGENTS.md 第四节写明词表。(2) `check -- web` 与 `check -- desktop` 范围加 `tests/bdd` 类型检查和步骤文件 lint，README 范围列表补 `bdd`。
+- 采纳，延后：(5) 用 Playwright 启动打包版做真实账号和界面验收，在 #86 重新打包后使用。
+- 未采纳（本次）：(3) GitHub Actions CI；(4) AGENTS.md 第七节移出。
+- 同日用户同意：规则分支与票状态分支推送建 PR；第 59 行合并改由 Astra 决定。见 [[real-account-acceptance]]、[[stale-ticket-status]]。
+- 实施顺序：同项目最多 3 个并行实施任务，(1)(2) 等有空位再派。规则 (1) 在 main 上会把 45、53、62、64、70 判为违规，需在票状态 PR 合并后或基于其分支实施。

@@ -17,3 +17,4 @@ ea 技能的长期记忆。每页只写一件事，所有论断带日期或 comm
 - [票 Status 滞后](playcabinet/stale-ticket-status.md)：已合并的票仍标 `ready` 的记录。
 - [2026-12-26 下一张票整理](playcabinet/2026-12-26-next-ticket.md)：建议 70，候选 55、75、108。
 - [PR #86 票 118](playcabinet/pr-86-ticket-118.md)：待用户确认 Xenoblade 通行证，待 Opus 独立审查。
+- [2026-12-26 环境改进决定](playcabinet/env-improvements-2026-12-26.md)：采纳 check-tickets 与 web 检查范围，Playwright 验收延后，CI 与 AGENTS.md 拆分暂不做。
