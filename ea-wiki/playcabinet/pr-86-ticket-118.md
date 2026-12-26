@@ -52,3 +52,4 @@
 - 2026-12-26，Astra 修完审查意见 `1028e630`：硬性规则留在 AGENTS.md，步骤在 `docs/migration-acceptance.md`；新增票 140（一条命令生成隔离副本、未合并迁移构建拒开真实库，proposed）。主 Agent 核对 diff 与 main.ts 后确认阻塞已解决，放行推送，合并由 Astra 决定。票 138、139、140 待用户确认。
 - 2026-12-26，主 Agent 只读查真实库：86 条 Nintendo 记录中只有 1 组跨机型重复（Xenoblade Definitive Edition，旧 Switch 记录 unavailable），无大小写变体。用户同意：138 先做、140 第二（票 107 验收前完成）、139 暂缓。PR #96 合并后派 138 实施。
 - 2026-12-26，PR #96 合并 `616770e7`，check 与 smoke 184 项通过。主 checkout 已 ff。派 Sol 在独立工作树实施票 138（第 1 次尝试），之后 Opus 审查加对抗式验证。
+- 2026-12-26，Sol 完成票 138 第 1 次实施 `ba7d3cfa`（`feat/v2-138-nintendo-device-change`，未推送）。自报 820 项 Vitest、38 个后端场景、186 项冒烟通过。已并行派 Opus 审查与对抗式验证。
