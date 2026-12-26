@@ -11,3 +11,4 @@ ea 技能的长期记忆。每页只写一件事，所有论断带日期或 comm
 - [选票顺序](playcabinet/ticket-selection.md)：按走查索引建议顺序领取，Status 字段不可单独信任。
 - [票 Status 滞后](playcabinet/stale-ticket-status.md)：已合并的票仍标 `ready` 的记录。
 - [2026-12-26 下一张票整理](playcabinet/2026-12-26-next-ticket.md)：建议 70，候选 55、75、108。
+- [PR #86 票 118](playcabinet/pr-86-ticket-118.md)：待用户确认 Xenoblade 通行证，待 Opus 独立审查。
