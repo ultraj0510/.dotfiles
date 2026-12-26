@@ -37,3 +37,4 @@
 - 2026-12-26，真实 VGC 会话目录无 Cookies 文件；应用内 VGC「ログアウト」后登录表单恢复正常（游玩记录仍接続済み）。推测旧会话残留状态导致 display_error，具体数据未定位。可考虑另开票：登录报错时提示先登出重试。
 - 2026-12-26，NetLog 诊断：密码 POST 后 AkamaiGHost 返回无 Location 的 302，随后 display_error；无 Cookie 写入拒绝；真实分区无 Cookies 文件、启动报 `Unable to create cache`；CSP 拦截一个 `blob:` Worker（疑影响 Akamai 传感器，推测）。#86 暂缓合并，派 Astra 写票 137 只读调查 CSP 来源与持久化失败，修复方案先报主 Agent（#86 已用 3/4 次尝试）。
 - 2026-12-26，用户在普通浏览器用同一账号密码登录 accounts.nintendo.com 成功，确认问题在应用侧。Astra 查 CSP 为 Nintendo 自带、非我方注入；持久化假设（分区在 sessionData 外受网络沙箱限制）与 12-17 成功矛盾，待核对。票 137 本地提交 `45cf3d91`，作独立票基于 #86。已让 Astra 列差异与合规修复方案（不伪装 UA 绕风控）。
+- 2026-12-26，单变量试验：临时成品把 VGC 会话根改到 sessionData（方案 A 符号链接被应用自身检查拒绝），空白临时库，用户提交密码后仍失败。待 Astra 看 Cookie 是否落盘以排除持久化，并评估合规替代方案与 #86 能否带已知限制或开关合并。
