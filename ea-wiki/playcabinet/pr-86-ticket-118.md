@@ -66,3 +66,5 @@
 - 2026-12-26，票 140 第 2 次修改 `0735eefc`：主 Agent 逐行核对通过，Swift 目录无新增写入；831 项 Vitest、38 场景、186 冒烟、11 成品测试通过（首轮 check 有 1 项 PlayStation 横幅重试超时，复跑通过，属第三个偶发失败）。已放行 Astra 推送、合并，并从 main 打正式成品到 `~/Applications/PlayCabinet.app`，由用户本人切换。旧成品 `PlayCabinet-main-dddd1cb6` 待切换后经同意删除。
 - 2026-12-26，票 140 经 PR #98 合并 `28a19be9`。正式成品在 `~/Applications/PlayCabinet.app`（同一 commit，`migration-guard` 为 `false`），含票 138、140。等用户退出旧成品 PID 36782 并打开新成品，之后经同意删除 `PlayCabinet-main-dddd1cb6`。下一张候选：票 107（迁移验收用 `npm run migration:open`）。
 - 2026-12-26 21:00，用户已切换到 `~/Applications/PlayCabinet.app`（`28a19be9`）。主 Agent 只读核对：1621 款，五平台启动同步均成功（21:00 快照），迁移停在 0030，完整性与外键通过，Swift 目录无新增。旧成品已退出，删除旧目录待用户同意。用户反馈界面没有地方看游戏总数。
+- 2026-12-26，旧成品目录移到废纸篓。票 141（游戏库显示数量）派 Sol 新建并实施，分支 `feat/v2-141-library-count`。
+- 更正：主 Agent 向用户说票 107“前置条件齐了”并建议开工，漏说用户 12-10 已把它延后为将来功能；`feat/v2-107-hardware-photos` `5bf1324` 有未合并实现，H1 像素上限与并发、M1 截止时间、L1 隐私回归未收尾。用户的“都可以”基于不完整信息，107 未开工，等重新确认。以后推荐票之前先读票的 Status 正文。
