@@ -5,3 +5,4 @@
 - 同日记录：Codex computer use 读取 PlayCabinet 窗口曾多次超时，见 [[pr-86-ticket-118]]；Playwright 驱动打包版是备选。
 
 相关：[[wiki-location]]
+- 2026-12-26，用户又决定界面验收也交给 Astra（computer use 或 Playwright 驱动打包版）。里程碑票 01、07、10、17 的检查点同样由 Astra 确认。已派 Luna 改 playcabinet AGENTS.md 与 CLAUDE.md 第 25、37、60 行，本地提交待推送。第 59 行「合并仍由用户决定」未改，与 2026-12-12 合并委托 Astra 的说法不一致，待用户决定。
