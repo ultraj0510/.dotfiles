@@ -11,3 +11,4 @@
 
 相关：[[ticket-selection]]、[[stale-ticket-status]]
 - 2026-12-26，Sol 完成票 70，分支 `t3/grid-single-tab-stop` HEAD `62c52ade`（未推送）。PC-70-01、PC-70-02 先红后绿，网格单测 43 项、commands.spec.ts 13 项、`npm run check -- web` 139 项通过（实施者自报）。已派 Opus 5.6 独立审查，并对该会话做 retro。
+- 2026-12-26，Opus 5.6 独立审查票 70 `62c52ade`：可推送建 PR。低级：inventory.md 未登记 PC-70；每次焦点移动重渲染整个 Library（1512 卡中位数 2.8→11.6ms）；场景措辞由「大库」改为「多行网格」。审查者回退产品文件复现了外层红灯。与 #86 试合并无冲突。已派 Sol 补登记、Status 改 done、跑全量 check 与 smoke、推送建 PR。
