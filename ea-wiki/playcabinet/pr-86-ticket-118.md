@@ -185,3 +185,6 @@
 - 36 款成就失败原因已复现：Steam 返回 302，Electron 45.5.0 的 `session.fetch` 在 `redirect: "manual"` 下抛 `Redirect was cancelled`，被当作请求异常记为 failed=2，每次同步重试。29 款跳回个人主页，7 款跳到统计页别名，后者可能仍有成就。单测用构造的 302 Response，没测到真实传输。`connectors.ts:48` 已有现成处理可复用。已向用户提议开票 149，待答复。
 - 用户同意开票 149（Steam 成就跳转处理），已派 Sol（medium）实施。之后由 Opus 审查并做对抗式验证，再交 Astra 合并。
 - 票 149 `267e1a14`（Sol）：check 通过（932 项 Vitest、49 个后端场景）。已派 Opus 审查与对抗式验证。疑点：代码只接受 Location 查询串为空或 `?xml=1`，而诊断显示真实别名的查询串不是 `xml=1`，实际内容没有记录，已要求限量核对真实形态。实施时匿名请求遇到 429，请求 Steam 要控制频率。
+- 票 149 首版不可合并：`requestWithoutRedirect` 在 Electron `ClientRequest` 的 `close` 事件注销中止监听，而 `close` 在 `client.end()` 后几毫秒就触发，之后超时和断开都失效，停滞请求会卡死成就队列。基线 `connectors.ts` 的手动跳转请求也有此缺陷。已交 Sol 第 2 次修改，连接器一并修好。
+- 真实跳转已核对：别名 Location 查询串为空，CivV 别名匿名返回 286 项成就 XML，修复方向有效。
+- 经验：复用已有传输代码时，要测“不响应”和“正文停滞”两种情况。
