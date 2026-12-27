@@ -251,3 +251,10 @@
 - 票 99 审查：暂不能合并。组字中途清空输入框后搜索停在旧查询（回归），假名加数字查不到续作，两种波浪号不统一。许可、出处、原有搜索结果和性能无问题。已退回 Astra 第 2 次修改，顺带把已核实的同作 Steam、PlayStation 版加进简称表。
 - 经验：受控输入框处理组字时，要测「组字中途清空」，Chromium 此时不发 compositionend。
 - 票 151 `e2af4702` 审查通过，无阻塞。已交 Sol 小收尾：正常退出时不记假失败，残缺末行先补换行，补 4 处测试。之后我核对增量，和票 99 一起交 Astra 集成。
+
+## 2026-12-27 票 76、102（含 79）已合并
+
+- PR #112，`414d1e66`。958 项 Vitest、49 个后端场景、224 项冒烟、11 项成品测试通过，无迁移，本地 main 已快进。集成时只改了两处测试。
+- 新包：`/Users/fujie/.t3/worktrees/playcabinet/t3-6ef15f3d-9fd3afcdc5c813a1/outputs/mac/PlayCabinet-darwin-arm64/PlayCabinet.app`，guard=false。等票 99、151 合并后用更新的包换。
+- `Request is not a constructor` 判断为测试探针的执行时机问题，只改测试后连过 10 次，不涉及产品代码。
+- 用完待清的 worktree（约 2 GB，均干净且已合并）：`t3-6c5059c5`、`t3-d9c7a157`、`t3-74b805cb`、`t3-880999d0`、`t3-d1da0c3e`。清理命令被安全检查拦下，未执行，等用户决定。
