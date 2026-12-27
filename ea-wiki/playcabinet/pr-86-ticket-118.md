@@ -258,3 +258,4 @@
 - 新包：`/Users/fujie/.t3/worktrees/playcabinet/t3-6ef15f3d-9fd3afcdc5c813a1/outputs/mac/PlayCabinet-darwin-arm64/PlayCabinet.app`，guard=false。等票 99、151 合并后用更新的包换。
 - `Request is not a constructor` 判断为测试探针的执行时机问题，只改测试后连过 10 次，不涉及产品代码。
 - 用完待清的 worktree（约 2 GB，均干净且已合并）：`t3-6c5059c5`、`t3-d9c7a157`、`t3-74b805cb`、`t3-880999d0`、`t3-d1da0c3e`。清理命令被安全检查拦下，未执行，等用户决定。
+- 票 99 第 2 次修改 `e92799ab`：三处问题已修，简称扩到 Steam 9 款、PlayStation 8 款。真实库读音命中 62 款、简称 13 款。971 项 Vitest、49 个后端场景通过，原审查者正在复审。
