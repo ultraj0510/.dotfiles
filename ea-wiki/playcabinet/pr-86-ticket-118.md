@@ -268,3 +268,4 @@
 - 待换新包（含票 76、99、102、150、151）：`/Users/fujie/.t3/worktrees/playcabinet/t3-b39553a1-be9baaefc42dd27c/outputs/mac/PlayCabinet-darwin-arm64/PlayCabinet.app`，签名通过，guard=false。等用户回家再换。
 - 票 102 有 4 个场景在默认（覆盖式）滚动条下失败，全量冒烟是在指定始终显示滚动条后通过的。推测是测试写死布局，已派 Sol 实测产品行为并修测试，分支 `test/v2-102-scrollbar-independent`。结果确认前先不换包。
 - 迁移成品测试又出现 ICU、MachPort 报错，复跑两次通过，原因未确认。
+- 票 102 滚动条问题查清：测试写死卡片位置（覆盖式每排 4 张，常显每排 3 张），产品行为正常，换包不再受阻。修复 `5a33d3f8` 只改测试，我已审查，交 Astra 在默认滚动条下跑全量冒烟并决定合并。现有新包不用重打。
