@@ -207,3 +207,4 @@
 - 票 150 `a907cd5f`：审查与对抗式验证均无误写反例。已交原 Sol 线程收尾：断开时后端恰好退出应算成功（新引入的小回归），补桌面与 IPC 的旧会话校验测试，写明限制。取消重新登录也会终止旧批次，定为有意行为。之后复审增量，再交 Astra 集成。
 - 票 150 收尾 `690540ed`：check 通过，Opus 增量复审通过，新桌面场景连跑 20 次稳定。已交 Astra 补文档、跑全量冒烟与成品测试并决定合并，不替换日用版。
 - 待观察：PC-149-01 首轮出现过一次 `Request is not a constructor`（Electron 内置 undici 加载代码），之后未再现，根因未查明。
+- 用户要求清 worktree 腾空间：删了 36 个干净且提交有分支保留的 playcabinet worktree，可用空间 2.3 GB 升到 31 GB。分支未删。票据引用的 `outputs/` 日志和截图已归档到 `~/Library/Logs/PlayCabinet-worktree-evidence-20261227.tar.gz`（成品包未归档，此前记录的 `mac-149` 新包路径已失效，同一成品就是日用版）。保留 8 个：票 150 两个，未合并的 107、`macos-stable-signing`，以及有未提交文件的 `39-d-placements`、`39-psn-plus-kinds`、104、`118-nintendo-vgc`。
