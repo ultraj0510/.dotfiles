@@ -199,3 +199,5 @@
 - 新包（含票 147、148、149）：`/Users/fujie/.t3/worktrees/playcabinet/t3-e181984e-1b452820cbb07055/outputs/mac-149/PlayCabinet-darwin-arm64/PlayCabinet.app`，guard=false。日用版仍为 `f3f7ad89`，等用户同意替换。
 - 待用户决定开票：断开 Steam 后成就批次仍继续（基线已有，不带旧 cookie，但可能把匿名结果记为无数据）。
 - 成品迁移测试的 MachPort 退出日志再次出现，原因未确认，测试全过。
+- 用户同意换包和开票 150。已派 Astra 用 `mac-149` 包替换日用版并核对 36 款成就，遇钥匙串或锁屏停下等用户。票 150（断开 Steam 时停止成就批次）已派 Sol（medium）实施，之后由 Opus 审查并做对抗式验证，再交 Astra 合并。
+- 仍等用户：确认 7 笔套装；最早 Steam 购买是否 2019 年 2 月。
