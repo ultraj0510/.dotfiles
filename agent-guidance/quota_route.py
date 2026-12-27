@@ -1,0 +1,143 @@
+"""根据 T3 的订阅快照选择一个子任务目标。只读，不派发、不购买额度。"""
+import argparse
+import json
+import subprocess
+from datetime import datetime, timezone
+
+# 每档任务预计消耗的百分点（五小时，周）。用于预留，不是厂商计费公式。
+POOLS = {
+    "codex": ("codex", None, "primary", (0, 1)),
+    "claude": ("claudeAgent", "five_hour", "seven_day", (6, 2)),
+    "gemini": ("antigravity", "gemini-5h", "gemini-weekly", (10, 3)),
+    "third": ("antigravity", "3p-5h", "3p-weekly", (20, 10)),
+}
+# 通过 Google 调用的 Claude 仍属于 Anthropic。
+MODELS = {
+    "astra": ("codex", "openai", "gpt-6.3-astra", "medium"),
+    "sol": ("codex", "openai", "gpt-6.2-sol", "medium"),
+    "luna": ("codex", "openai", "gpt-6-luna", "max"),
+    "opus": ("claude", "anthropic", "claude-opus-5-6", "medium"),
+    "neon": ("gemini", "google", "gemini-4-neon", "medium"),
+    "opus55": ("third", "anthropic", "claude-opus-5-5", "medium"),
+}
+ROLES = {
+    "mechanical": ["luna", "neon"],
+    "implement": ["sol", "neon"],
+    "review": ["sol", "neon", "opus55", "opus"],
+    "cross": ["opus", "astra", "opus55", "neon"],
+    "important": ["opus", "astra"],
+    "astra": ["astra"],
+}
+SIZES = {"small": 0.5, "normal": 1, "large": 2}
+
+
+def timestamp(value):
+    if not isinstance(value, str):
+        raise ValueError("缺少时间")
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def limits(accounts, pool, now):
+    driver, short, weekly, _ = POOLS[pool]
+    matches = [a for a in accounts if a["driver"] == driver]
+    if len(matches) != 1:
+        raise ValueError("账户缺失或不唯一")
+    data = matches[0]["limits"]
+    age = (now - timestamp(data["checkedAt"])).total_seconds()
+    if not 0 <= age <= 600:
+        raise ValueError("额度快照过期或时间异常")
+    result = []
+    for index, key in enumerate((short, weekly)):
+        if key is None:
+            continue
+        window, = [w for w in data["windows"] if w["id"] == key]
+        left = window["remainingPercent"]
+        if type(left) not in (int, float) or not 0 <= left <= 100:
+            raise ValueError("余额无效")
+        duration = (5, 168)[index]
+        reset = window.get("resetsAt")
+        if reset is None and left == 100:
+            hours = duration
+        else:
+            hours = (timestamp(reset) - now).total_seconds() / 3600
+        if window["kind"] != ("session", "weekly")[index] or not 0 < hours <= duration:
+            raise ValueError("窗口已重置或周期异常")
+        result.append((index, left, hours / duration))
+    # T3 缓存刷新可能间隔八分多钟，较旧快照额外预留五个百分点。
+    return result, 5 if age > 300 else 0
+
+
+def route(accounts, role, size, authors, now, busy=(), exclude=()):
+    if role in ("cross", "important") and not authors:
+        raise ValueError("独立判断必须指定对方模型厂商")
+    candidates = ROLES[role]
+    # 非 OpenAI 实施优先由 Astra 核对。重要判断保留原指定组合。
+    if role in ("cross", "important") and "openai" not in authors:
+        candidates = ["astra"]
+    if role == "important" and {"openai", "anthropic"}.issubset(authors):
+        candidates = ["neon"]
+    choices = []
+    skipped = {}
+    for name in candidates:
+        pool, vendor, model, effort = MODELS[name]
+        if vendor in authors or name in exclude:
+            skipped[name] = "同厂商或已排除"
+            continue
+        try:
+            windows, buffer = limits(accounts, pool, now)
+        except (KeyError, ValueError, TypeError, OverflowError):
+            skipped[name] = "缺少有效的十分钟内额度或重置时间"
+            continue
+        reserve = 5 if role in ("important", "astra") else 15
+        units = SIZES[size] + sum(SIZES[s] for p, s in busy if p == pool)
+        margins = []
+        for index, left, fraction in windows:
+            after = left - buffer - units * POOLS[pool][3][index]
+            # 临近重置可释放部分预留，始终留出安全余量。
+            if after < 5 + (reserve - 5) * min(1, fraction * 4):
+                break
+            margins.append(after - 100 * fraction)
+        else:
+            # 以最紧张的窗口为准，优先默认分工，差距明显时才换池。
+            preference = 0 if role == "cross" else 15
+            score = min(margins) + (preference if name == candidates[0] else 0)
+            choices.append((score, name))
+            continue
+        skipped[name] = "预计消耗后低于预留"
+    if not choices:
+        return {"status": "hold", "skipped": skipped}
+    _, name = max(choices, key=lambda pair: pair[0])
+    pool, _, model, effort = MODELS[name]
+    driver = POOLS[pool][0]
+    option = {"codex": "reasoningEffort", "antigravity": "thought_level",
+              "claudeAgent": "effort"}[driver]
+    if (role == "review" and name == "sol") or (name == "astra" and size == "large"):
+        effort = "high"
+    return {"status": "ready", "pool": pool, "name": name,
+            "target": {"providerInstanceId": driver, "model": model, "options": {option: effort}},
+            "scores": {k: round(v, 1) for v, k in choices}, "skipped": skipped}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("role", choices=ROLES)
+    parser.add_argument("--size", choices=SIZES, default="normal")
+    parser.add_argument("--author", action="append", default=[], choices=["openai", "anthropic", "google"])
+    parser.add_argument("--exclude", action="append", default=[], choices=MODELS)
+    parser.add_argument("--busy", action="append", default=[],
+                        choices=[p + ":" + s for p in POOLS for s in SIZES])
+    args = parser.parse_args()
+    if args.role in ("cross", "important") and not args.author:
+        parser.error("跨厂商审查或独立判断需要 --author")
+    try:
+        raw = subprocess.check_output(["t3", "usage", "limits"], timeout=8, stderr=subprocess.DEVNULL)
+        result = route(json.loads(raw)["accounts"], args.role, args.size, args.author,
+                       datetime.now(timezone.utc), [x.split(":") for x in args.busy], args.exclude)
+    except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
+        result = {"status": "hold", "reason": "无法读取 T3 订阅额度"}
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["status"] == "ready" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
