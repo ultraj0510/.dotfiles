@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "显式调用 swarm 时按全局分工协作。Astra 主持日常对话、复杂实施和长任务，Sol 负责常规及并行实施、视觉验证和常规审查，Luna 负责机械任务，Neon 和 Opus 按全局分工提供独立判断，Neon 负责交叉审查。"
+description: "显式调用 swarm 时按全局分工协作。Astra 主持日常对话、复杂实施和长任务，Sol 负责常规及并行实施、视觉验证和常规审查，Luna 负责机械任务，Opus 5.6 负责独立判断和交叉审查。"
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 按 `~/.dotfiles/agent-guidance/personal-workstyle.md` 的「模型与协作」分工。主 Agent 可直接实施，也可按独立边界派发。用户明确指定只协调时，实施全部交给 worker。
 
-在 T3 Code 中遵循宿主的委派工具规则。使用 `delegate_task` 时，先从模型目录核对可用型号。将 `target.providerInstanceId` 设为 `codex`（Astra、Sol、Luna）或 `antigravity`（Gemini Neon、Claude Opus 5.5）。按全局分工设置 `target.model`。Codex 推理档用 `target.options.reasoningEffort` 指定。Google 通道使用 `gemini-4-neon` 或 `claude-opus-5-5`，均显式设置 `target.options.thought_level` 为 `medium`。仅在用户明确指定 Claude 直连时选择 `claudeAgent`。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
+在 T3 Code 中遵循宿主的委派工具规则。使用 `delegate_task` 时，先从模型目录核对可用型号。将 `target.providerInstanceId` 设为 `codex`（Astra、Sol、Luna）或 `claudeAgent`（Opus 5.6）。Codex 推理档用 `target.options.reasoningEffort` 指定。Opus 使用 `target.model: "claude-opus-5-6"` 和 `target.options.effort: "medium"`。仅在用户指定 Google 通道时选择 `antigravity`。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
 
 机械任务在 Codex 优先用 `luna_worker`（`gpt-6-luna`）。T3 之外仅使用宿主允许且能明确选择所需模型的入口。无法独立派发时报告缺口，继续可独立完成的工作。
 
