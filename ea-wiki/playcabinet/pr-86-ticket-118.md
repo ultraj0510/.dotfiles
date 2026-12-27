@@ -216,3 +216,5 @@
 - 票 150 实施 worktree 已删，日志归档到 `~/Library/Logs/PlayCabinet-worktree-evidence-20261227-150.tar.gz`。
 - 成品测试 ICU 错误日志再次出现，包内有 `icudtl.dat`，原因未查明。`Request is not a constructor` 未复现。
 - 等用户：7 笔套装；2019 年 2 月前是否有 Steam 购买；票 39、104 残留 worktree 是否删除；下一步做哪张票。
+- 用户授权由我决定剩余事项。票 39（2 个）、票 104 的 worktree 已删，未提交文件逐个比对后归档到 `~/Library/Logs/PlayCabinet-worktree-uncommitted-20261227.tar.gz`，分支保留。票 118 试验、107、签名 worktree 保留。
+- 7 笔套装已交 Astra 逐笔核对后在界面确认，有疑点的跳过，写入前先备份。
