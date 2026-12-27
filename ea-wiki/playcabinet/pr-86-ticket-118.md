@@ -208,3 +208,11 @@
 - 票 150 收尾 `690540ed`：check 通过，Opus 增量复审通过，新桌面场景连跑 20 次稳定。已交 Astra 补文档、跑全量冒烟与成品测试并决定合并，不替换日用版。
 - 待观察：PC-149-01 首轮出现过一次 `Request is not a constructor`（Electron 内置 undici 加载代码），之后未再现，根因未查明。
 - 用户要求清 worktree 腾空间：删了 36 个干净且提交有分支保留的 playcabinet worktree，可用空间 2.3 GB 升到 31 GB。分支未删。票据引用的 `outputs/` 日志和截图已归档到 `~/Library/Logs/PlayCabinet-worktree-evidence-20261227.tar.gz`（成品包未归档，此前记录的 `mac-149` 新包路径已失效，同一成品就是日用版）。保留 8 个：票 150 两个，未合并的 107、`macos-stable-signing`，以及有未提交文件的 `39-d-placements`、`39-psn-plus-kinds`、104、`118-nintendo-vgc`。
+
+## 2026-12-27 票 150 已合并
+
+- PR #111，`fd52874a`。949 项 Vitest、49 个后端场景、207 项冒烟、11 项成品测试通过，无迁移。本地 main 已快进。
+- 新包：`/Users/fujie/.t3/worktrees/playcabinet/t3-d1da0c3e-48264911cbe671a9/outputs/mac/PlayCabinet-darwin-arm64/PlayCabinet.app`，guard=false。建议攒到下次一起换，换包前保留该 worktree。
+- 票 150 实施 worktree 已删，日志归档到 `~/Library/Logs/PlayCabinet-worktree-evidence-20261227-150.tar.gz`。
+- 成品测试 ICU 错误日志再次出现，包内有 `icudtl.dat`，原因未查明。`Request is not a constructor` 未复现。
+- 等用户：7 笔套装；2019 年 2 月前是否有 Steam 购买；票 39、104 残留 worktree 是否删除；下一步做哪张票。
