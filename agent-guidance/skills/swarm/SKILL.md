@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "显式调用 swarm 时按全局分工协作。Astra 主持日常对话、复杂实施和长任务，Sol 负责常规及并行实施、视觉验证和常规审查，Luna 负责机械任务，按订阅余额分配辅助任务并保留跨厂商独立审查。"
+description: "显式调用 swarm 时遵循全局「模型与协作」的分工、额度路由和独立审查要求。"
 disable-model-invocation: true
 ---
 
@@ -12,9 +12,9 @@ disable-model-invocation: true
 
 按 `~/.dotfiles/agent-guidance/personal-workstyle.md` 的「模型与协作」分工。主 Agent 可直接实施，也可按独立边界派发。用户明确指定只协调时，实施全部交给 worker。
 
-在 T3 Code 中遵循宿主委派规则和全局「模型与协作」。未指定模型的子任务派发前按全局规则运行 `~/.dotfiles/agent-guidance/quota_route.py`，用返回的 `target` 核对模型目录和档位。按批次计入在途任务，不用余额覆盖固定分工或用户指定。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
+在 T3 Code 中遵循宿主委派规则和全局「模型与协作」。模型、档位、实施者排除和待审条件均以该节为准。独立方案和审查使用不继承主会话历史的新任务。并行写入用 `isolation: "worktree"`。
 
-机械任务在 Codex 优先用 `luna_worker`（`gpt-6-luna`）。T3 之外仅使用宿主允许且能明确选择所需模型的入口。无法独立派发时报告缺口，继续可独立完成的工作。
+T3 之外，机械任务在 Codex 优先用 `luna_worker`（`gpt-6-luna`）。仅使用宿主允许且能明确选择所需模型的入口。无法独立派发时报告缺口，继续可独立完成的工作。
 
 一般改动测试全部通过且 diff 不超过 50 行时，可由主 Agent 直接验收。该例外不覆盖高风险审查、业务逻辑的独立验证或项目要求的检查。
 

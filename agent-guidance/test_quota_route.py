@@ -27,17 +27,17 @@ class Routing(unittest.TestCase):
         self.all = [self.codex, self.claude, self.google]
 
     def test_split_pools_and_protected_review(self):
-        r = route(self.all, "cross", "normal", ["openai"], NOW)
+        r = route(self.all, "cross", "normal", ["openai"], NOW, author_models=["sol"])
         self.assertEqual(r["target"], {"providerInstanceId": "antigravity", "model": "claude-opus-5-5",
                                        "options": {"thought_level": "medium"}})
         self.assertIn("neon", r["skipped"])
-        self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW)["name"], "opus")
-        self.assertEqual(route([self.google], "important", "normal", ["openai"], NOW)["status"], "hold")
+        self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW, author_models=["sol"])["name"], "opus")
+        self.assertEqual(route([self.google], "important", "normal", ["openai"], NOW, author_models=["sol"])["status"], "hold")
 
     def test_cross_vendor(self):
         for author in ("anthropic", "google"):
-            self.assertEqual(route(self.all, "cross", "small", [author], NOW)["name"], "astra")
-        self.assertEqual(route(self.all, "cross", "normal", ["openai", "anthropic"], NOW)["status"], "hold")
+            self.assertEqual(route(self.all, "cross", "small", [author], NOW, author_models=["opus" if author == "anthropic" else "neon"])["name"], "astra")
+        self.assertEqual(route(self.all, "cross", "normal", ["openai", "anthropic"], NOW, author_models=["sol", "opus"])["status"], "hold")
         with self.assertRaises(ValueError):
             route(self.all, "cross", "small", [], NOW)
 
@@ -52,7 +52,7 @@ class Routing(unittest.TestCase):
         self.assertEqual(route(self.all, "mechanical", "small", [], NOW)["name"], "luna")
         self.assertEqual(route(self.all, "mechanical", "large", [], NOW)["status"], "hold")
         self.assertEqual(route(self.all, "mechanical", "normal", [], NOW, [("codex", "small")])["status"], "hold")
-        self.assertEqual(route(self.all, "astra", "large", [], NOW)["target"]["options"]["reasoningEffort"], "high")
+        self.assertEqual(route(self.all, "astra", "large", [], NOW)["target"]["options"]["reasoningEffort"], "medium")
 
     def test_cli_failure_never_returns_target_or_account(self):
         for raw in (b"bad json", b'{"accounts":[{"driver":"codex","email":"private"}]}'):
@@ -67,8 +67,8 @@ class Routing(unittest.TestCase):
 
     def test_stale_account_does_not_block_other_pools(self):
         self.claude["limits"]["checkedAt"] = (NOW - timedelta(minutes=11)).isoformat()
-        self.assertEqual(route(self.all, "cross", "normal", ["openai"], NOW)["name"], "opus55")
-        self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW)["status"], "hold")
+        self.assertEqual(route(self.all, "cross", "normal", ["openai"], NOW, author_models=["sol"])["name"], "opus55")
+        self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW, author_models=["sol"])["status"], "hold")
 
     def test_refresh_gap_reserves_extra_five_points(self):
         self.assertEqual(route(self.all, "astra", "normal", [], NOW + timedelta(seconds=504))["name"], "astra")
@@ -81,14 +81,79 @@ class Routing(unittest.TestCase):
         del short["resetsAt"]
         for left, status in [(100, "ready"), (99, "hold")]:
             short["remainingPercent"] = left
-            self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW)["status"], status)
+            self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW, author_models=["sol"])["status"], status)
 
     def test_integration_review_requires_third_vendor(self):
         authors = ["openai", "anthropic"]
-        self.assertEqual(route(self.all, "important", "normal", authors, NOW)["status"], "hold")
+        self.assertEqual(route(self.all, "important", "normal", authors, NOW, author_models=["sol", "opus"])["status"], "hold")
         self.google["limits"]["windows"][0]["remainingPercent"] = 90
-        self.assertEqual(route(self.all, "important", "normal", authors, NOW)["name"], "neon")
-        self.assertEqual(route(self.all, "important", "normal", authors + ["google"], NOW)["status"], "hold")
+        self.assertEqual(route(self.all, "important", "normal", authors, NOW, author_models=["sol", "opus"])["name"], "neon")
+        self.assertEqual(route(self.all, "important", "normal", authors + ["google"], NOW, author_models=["sol", "opus", "neon"])["status"], "hold")
+
+    def test_review_entry(self):
+        def invoke(*args):
+            with patch("sys.argv", ["quota_route.py", "review", *args]), patch(
+                "subprocess.check_output", return_value=json.dumps({"accounts": self.all})
+            ), patch("quota_route.datetime", wraps=datetime) as clock, patch("sys.stdout", new_callable=io.StringIO) as out:
+                clock.now.return_value = NOW
+                code = main()
+                result = json.loads(out.getvalue())
+                self.assertEqual(code, 0 if "target" in result else 2)
+                return result
+
+        for args in ([], ["--author", "openai"], ["--author-model", "unknown"]):
+            self.assertEqual(invoke(*args)["status"], "hold")
+        for flag, model in [([], "sonnet"), (["--complex"], "opus")]:
+            result = invoke("--author-model", "gpt-6.2-sol", *flag)
+            self.assertEqual(result["target"], {"providerInstanceId": "claudeAgent",
+                             "model": "claude-" + model + "-5-6", "options": {"effort": "medium"}})
+        self.assertNotEqual(invoke("--author-model", "sol", "--exclude", "sonnet")["name"], "sol")
+
+    def test_no_self_review(self):
+        for alias in ("sol", "gpt-6.2-sol", "gpt-6.2-sol-high", "SOL"):
+            self.assertEqual(route([self.codex], "review", "normal", [], NOW,
+                                   author_models=[alias])["status"], "hold")
+        result = route(self.all, "review", "normal", [], NOW,
+                       author_models=["sol", "claude-opus-5-5-medium", "sonnet", "opus"])
+        self.assertEqual(result["status"], "hold")
+
+    def test_medium_for_large_tasks_and_other_authors(self):
+        for role in ("mechanical", "implement", "astra", "review"):
+            authors = ["sonnet"] if role == "review" else []
+            result = route([self.codex], role, "large", [], NOW, author_models=authors)
+            self.assertEqual(result["target"]["options"], {"reasoningEffort": "medium"})
+        result = route(self.all, "important", "large", ["openai"], NOW, author_models=["sol"])
+        self.assertEqual(result["target"], {"providerInstanceId": "claudeAgent",
+                         "model": "claude-opus-5-6", "options": {"effort": "medium"}})
+
+    def test_review_quota_and_vendor(self):
+        for age, left in [(601, 100), (0, 1)]:
+            self.claude["limits"]["checkedAt"] = (NOW - timedelta(seconds=age)).isoformat()
+            self.claude["limits"]["windows"][0]["remainingPercent"] = left
+            r = route(self.all, "review", "normal", [], NOW, author_models=["sol"])
+            self.assertEqual(r["name"], "opus55")
+            self.assertEqual(r["target"]["options"], {"thought_level": "medium"})
+            self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW,
+                                   author_models=["sol"])["status"], "hold")
+        self.assertEqual(route(self.all, "important", "normal", ["anthropic"], NOW,
+                               author_models=["sol"])["status"], "hold")
+
+    def test_formal_and_decision(self):
+        for role in ("important", "cross"):
+            self.assertEqual(route(self.all, role, "small", ["openai"], NOW)["status"], "hold")
+            self.assertEqual(route(self.all, role, "small", ["openai"], NOW, decision=True)["status"], "ready")
+            self.assertEqual(route(self.all, role, "small", ["openai", "anthropic"], NOW,
+                                   author_models=["sol"])["status"], "hold")
+
+    def test_known_implementers(self):
+        for name in ("claude-haiku-5-5", "sonnet[1m]", "claude-opus-5-6[1m]"):
+            self.assertEqual(route(self.all, "important", "normal", ["anthropic"], NOW,
+                                   author_models=[name])["name"], "astra")
+        for name, key in (("sonnet[1m]", "sonnet"), ("claude-opus-5-6[1m]", "opus")):
+            self.assertIn(key, route(self.all, "review", "small", [], NOW, author_models=[name])["skipped"])
+        self.google["limits"]["windows"][0]["remainingPercent"] = 90
+        self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW,
+                               author_models=["sol", "claude-haiku-5-5"])["name"], "neon")
 
     def test_invalid_snapshot(self):
         for data in [[], [self.codex] * 2, [account("codex")], [account("codex", window("primary", 90, -1))],
