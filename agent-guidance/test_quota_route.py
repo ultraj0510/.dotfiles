@@ -155,6 +155,53 @@ class Routing(unittest.TestCase):
         self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW,
                                author_models=["sol", "claude-haiku-5-5"])["name"], "neon")
 
+    def test_grace_boundaries_and_busy(self):
+        for age, minimum in [(600, 21), (601, 26), (900, 26), (901, 31), (1200, 31)]:
+            self.codex["limits"]["windows"][0]["remainingPercent"] = minimum
+            now = NOW + timedelta(seconds=age)
+            result = route([self.codex], "implement", "normal", [], now)
+            self.assertEqual(result["name"], "sol")
+            self.assertEqual(result.get("staleSeconds"), {"codex": age} if age > 600 else None)
+            busy = route([self.codex], "implement", "normal", [], now, busy=[("codex", "small")])
+            self.assertEqual(busy["skipped"]["sol"], "预计消耗后低于预留")
+        result = route([self.codex], "mechanical", "small", [], NOW + timedelta(seconds=1201))
+        self.assertEqual(result["status"], "hold")
+        self.assertIn("快照过期", result["skipped"]["luna"])
+
+    def test_fresh_first_and_strict_reviews(self):
+        self.claude["limits"]["checkedAt"] = (NOW - timedelta(minutes=17)).isoformat()
+        self.claude["limits"]["windows"][1]["remainingPercent"] = 80
+        def review(accounts, complex_review=False):
+            return route(accounts, "review", "normal", [], NOW, author_models=["sol"],
+                         complex_review=complex_review)
+        self.assertEqual(review(self.all)["name"], "opus55")
+        self.assertEqual(review([self.claude])["name"], "sonnet")
+        self.assertEqual(review([self.claude], True)["status"], "hold")
+        for role in ("cross", "important"):
+            self.assertEqual(route([self.claude], role, "normal", ["openai"], NOW,
+                                   author_models=["sol"])["status"], "hold")
+        self.claude["limits"]["windows"][0] = window("five_hour", 90, -0.1)
+        self.assertEqual(review([self.claude])["status"], "hold")
+
+    def test_cli_cache_retry(self):
+        fresh = json.dumps({"accounts": [self.codex]})
+        self.codex["limits"]["checkedAt"] = (NOW - timedelta(minutes=17)).isoformat()
+        old = json.dumps({"accounts": [self.codex]})
+        self.codex["limits"]["windows"][0] = window("primary", 90, -0.1)
+        reset = json.dumps({"accounts": [self.codex]})
+        for reads, status, stale in [([fresh], 0, False), ([old, fresh], 0, False),
+                                     ([reset, fresh], 0, False), ([reset, reset], 2, True),
+                                     ([old, old], 0, True), ([old, b"bad"], 2, False)]:
+            with patch("sys.argv", ["quota_route.py", "implement"]), patch(
+                "subprocess.check_output", side_effect=reads
+            ) as read, patch("quota_route.datetime", wraps=datetime) as clock, patch(
+                "sys.stdout", new_callable=io.StringIO
+            ) as out:
+                clock.now.return_value = NOW
+                self.assertEqual(main(), status)
+                self.assertEqual(read.call_count, len(reads))
+                self.assertEqual("staleSeconds" in json.loads(out.getvalue()), stale)
+
     def test_invalid_snapshot(self):
         for data in [[], [self.codex] * 2, [account("codex")], [account("codex", window("primary", 90, -1))],
                      [account("codex", window("primary", 101, 50))]]:

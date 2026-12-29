@@ -1,6 +1,7 @@
 """根据 T3 的订阅快照选择一个子任务目标。只读，不派发、不购买额度。"""
 import argparse
 import json
+import math
 import re
 import subprocess
 from datetime import datetime, timezone
@@ -43,15 +44,20 @@ def timestamp(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def limits(accounts, pool, now):
-    driver, short, weekly, _ = POOLS[pool]
+def snapshot(accounts, pool, now):
+    driver = POOLS[pool][0]
     matches = [a for a in accounts if a["driver"] == driver]
     if len(matches) != 1:
         raise ValueError("账户缺失或不唯一")
     data = matches[0]["limits"]
     age = (now - timestamp(data["checkedAt"])).total_seconds()
-    if not 0 <= age <= 600:
-        raise ValueError("额度快照过期或时间异常")
+    if age < 0:
+        raise ValueError("快照时间异常")
+    return data, age
+
+
+def limits(data, pool, now):
+    _, short, weekly, _ = POOLS[pool]
     result = []
     for index, key in enumerate((short, weekly)):
         if key is None:
@@ -69,8 +75,7 @@ def limits(accounts, pool, now):
         if window["kind"] != ("session", "weekly")[index] or not 0 < hours <= duration:
             raise ValueError("窗口已重置或周期异常")
         result.append((index, left, hours / duration))
-    # T3 缓存刷新可能间隔八分多钟，较旧快照额外预留五个百分点。
-    return result, 5 if age > 300 else 0
+    return result
 
 
 def model_key(value):
@@ -108,6 +113,9 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
             preferred = "opus"
         elif "sol" in implemented:
             preferred = "sonnet"
+    # 只有普通任务能在无新鲜候选时使用较旧快照。
+    max_age = 1200 if role in ("mechanical", "implement", "review") and not complex_review else 600
+    stale = {}
     choices = []
     skipped = {}
     for name in candidates:
@@ -119,10 +127,18 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
             skipped[name] = "同厂商或已排除"
             continue
         try:
-            windows, buffer = limits(accounts, pool, now)
+            data, age = snapshot(accounts, pool, now)
+            if age > 600:
+                stale[pool] = math.ceil(age)
+            if age > max_age:
+                skipped[name] = f"额度快照过期，超过{max_age // 60}分钟"
+                continue
+            windows = limits(data, pool, now)
         except (KeyError, ValueError, TypeError, OverflowError):
-            skipped[name] = "缺少有效的十分钟内额度或重置时间"
+            skipped[name] = "账户、额度窗口或时间无效"
             continue
+        # 每超过一个五分钟区间，额外预留五个百分点。
+        buffer = max(0, math.ceil(age / 300) - 1) * 5
         reserve = 5 if role in ("important", "astra") else 15
         units = SIZES[size] + sum(SIZES[s] for p, s in busy if p == pool)
         margins = []
@@ -136,19 +152,22 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
             # 以最紧张的窗口为准，优先默认分工，差距明显时才换池。
             preference = 0 if role == "cross" else 15
             score = min(margins) + (preference if name == candidates[0] else 0)
-            choices.append((score, name))
+            choices.append((pool not in stale, name == preferred, score, name))
             continue
         skipped[name] = "预计消耗后低于预留"
+    diagnostics = {"staleSeconds": stale} if stale else {}
     if not choices:
-        return {"status": "hold", "skipped": skipped}
-    _, name = max(choices, key=lambda pair: (pair[1] == preferred, pair[0]))
+        return {"status": "hold", "skipped": skipped, **diagnostics}
+    fresh, _, _, name = max(choices, key=lambda item: item[:3])
     pool, _, model, effort = MODELS[name]
+    if fresh:
+        diagnostics = {}
     driver = POOLS[pool][0]
     option = {"codex": "reasoningEffort", "antigravity": "thought_level",
               "claudeAgent": "effort"}[driver]
-    return {"status": "ready", "pool": pool, "name": name,
+    return {**diagnostics, "status": "ready", "pool": pool, "name": name,
             "target": {"providerInstanceId": driver, "model": model, "options": {option: effort}},
-            "scores": {k: round(v, 1) for v, k in choices}, "skipped": skipped}
+            "scores": {k: round(v, 1) for _, _, v, k in choices}, "skipped": skipped}
 
 
 def main():
@@ -167,10 +186,14 @@ def main():
         print(json.dumps({"status": "hold", "reason": "待审：缺少 --author"}, ensure_ascii=False))
         return 2
     try:
-        raw = subprocess.check_output(["t3", "usage", "limits"], timeout=8, stderr=subprocess.DEVNULL)
-        result = route(json.loads(raw)["accounts"], args.role, args.size, args.author,
-                       datetime.now(timezone.utc), [x.split(":") for x in args.busy], args.exclude,
-                       author_models=args.author_model, complex_review=args.complex, decision=args.decision)
+        # T3 只开放缓存读取。旧数据影响结果时给后台更新一次机会，始终采用末次结果。
+        for _ in range(2):
+            raw = subprocess.check_output(["t3", "usage", "limits"], timeout=8, stderr=subprocess.DEVNULL)
+            result = route(json.loads(raw)["accounts"], args.role, args.size, args.author,
+                           datetime.now(timezone.utc), [x.split(":") for x in args.busy], args.exclude,
+                           author_models=args.author_model, complex_review=args.complex, decision=args.decision)
+            if "staleSeconds" not in result:
+                break
     except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
         result = {"status": "hold", "reason": "无法读取 T3 订阅额度"}
     print(json.dumps(result, ensure_ascii=False))
