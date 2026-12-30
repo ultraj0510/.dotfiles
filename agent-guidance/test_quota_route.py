@@ -26,7 +26,28 @@ class Routing(unittest.TestCase):
                               window("3p-5h", 96, 2), window("3p-weekly", 98, 167))
         self.all = [self.codex, self.claude, self.google]
 
+    def test_direct_before_higher_scoring_third_party_opus(self):
+        for role, authors, models, expected in [
+            ("cross", ["openai"], ["sol"], "opus"),
+            ("review", [], ["astra"], "sol"),
+        ]:
+            self.google["limits"]["windows"][2:] = [window("3p-5h", 99, 0.2), window("3p-weekly", 99, 1)]
+            result = route(self.all, role, "normal", authors, NOW, author_models=models)
+            self.assertGreater(result["scores"]["opus55"], result["scores"][expected])
+            self.assertEqual(result["name"], expected)
+
+    def test_neon_keeps_its_score_and_vendor_exclusions(self):
+        self.google["limits"]["windows"][:2] = [window("gemini-5h", 70, 0.2), window("gemini-weekly", 70, 1)]
+        self.google["limits"]["windows"][2:] = [window("3p-5h", 99, 0.2), window("3p-weekly", 99, 1)]
+        r = route(self.all, "cross", "normal", ["openai"], NOW, author_models=["sol"])
+        self.assertEqual(r["name"], "neon")
+        r = route(self.all, "cross", "normal", ["openai", "anthropic"], NOW,
+                  author_models=["sol", "sonnet"], exclude=["neon"])
+        self.assertEqual(r["status"], "hold")
+        self.assertNotIn("target", r)
+
     def test_split_pools_and_protected_review(self):
+        self.claude["limits"]["windows"][1]["remainingPercent"] = 10
         r = route(self.all, "cross", "normal", ["openai"], NOW, author_models=["sol"])
         self.assertEqual(r["target"], {"providerInstanceId": "antigravity", "model": "claude-opus-5-5",
                                        "options": {"thought_level": "medium"}})

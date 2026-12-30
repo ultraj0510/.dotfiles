@@ -158,7 +158,11 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
     diagnostics = {"staleSeconds": stale} if stale else {}
     if not choices:
         return {"status": "hold", "skipped": skipped, **diagnostics}
-    fresh, _, _, name = max(choices, key=lambda item: item[:3])
+    # 先按快照时效分组。同档有合规直连时，第三方 Opus 仅作备用，Neon 仍按原分数竞争。
+    eligible = [item for item in choices if item[0]] or choices
+    if any(MODELS[name][0] in ("codex", "claude") for _, _, _, name in eligible):
+        eligible = [item for item in eligible if item[3] != "opus55"]
+    fresh, _, _, name = max(eligible, key=lambda item: item[1:3])
     pool, _, model, effort = MODELS[name]
     if fresh:
         diagnostics = {}
