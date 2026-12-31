@@ -87,7 +87,7 @@ class Routing(unittest.TestCase):
                 self.assertNotIn("target", result)
 
     def test_stale_account_does_not_block_other_pools(self):
-        self.claude["limits"]["checkedAt"] = (NOW - timedelta(minutes=11)).isoformat()
+        self.claude["limits"]["checkedAt"] = (NOW - timedelta(minutes=61)).isoformat()
         self.assertEqual(route(self.all, "cross", "normal", ["openai"], NOW, author_models=["sol"])["name"], "opus55")
         self.assertEqual(route(self.all, "important", "normal", ["openai"], NOW, author_models=["sol"])["status"], "hold")
 
@@ -148,7 +148,7 @@ class Routing(unittest.TestCase):
                          "model": "claude-opus-5-6", "options": {"effort": "medium"}})
 
     def test_review_quota_and_vendor(self):
-        for age, left in [(601, 100), (0, 1)]:
+        for age, left in [(3601, 100), (0, 1)]:
             self.claude["limits"]["checkedAt"] = (NOW - timedelta(seconds=age)).isoformat()
             self.claude["limits"]["windows"][0]["remainingPercent"] = left
             r = route(self.all, "review", "normal", [], NOW, author_models=["sol"])
@@ -177,7 +177,7 @@ class Routing(unittest.TestCase):
                                author_models=["sol", "claude-haiku-5-5"])["name"], "neon")
 
     def test_grace_boundaries_and_busy(self):
-        for age, minimum in [(600, 21), (601, 26), (900, 26), (901, 31), (1200, 31)]:
+        for age, minimum in [(600, 21), (601, 26), (1800, 26), (1801, 36), (3600, 36)]:
             self.codex["limits"]["windows"][0]["remainingPercent"] = minimum
             now = NOW + timedelta(seconds=age)
             result = route([self.codex], "implement", "normal", [], now)
@@ -185,11 +185,11 @@ class Routing(unittest.TestCase):
             self.assertEqual(result.get("staleSeconds"), {"codex": age} if age > 600 else None)
             busy = route([self.codex], "implement", "normal", [], now, busy=[("codex", "small")])
             self.assertEqual(busy["skipped"]["sol"], "预计消耗后低于预留")
-        result = route([self.codex], "mechanical", "small", [], NOW + timedelta(seconds=1201))
+        result = route([self.codex], "mechanical", "small", [], NOW + timedelta(seconds=3601))
         self.assertEqual(result["status"], "hold")
         self.assertIn("快照过期", result["skipped"]["luna"])
 
-    def test_fresh_first_and_strict_reviews(self):
+    def test_fresh_first_and_shared_review_grace(self):
         self.claude["limits"]["checkedAt"] = (NOW - timedelta(minutes=17)).isoformat()
         self.claude["limits"]["windows"][1]["remainingPercent"] = 80
         def review(accounts, complex_review=False):
@@ -197,12 +197,26 @@ class Routing(unittest.TestCase):
                          complex_review=complex_review)
         self.assertEqual(review(self.all)["name"], "opus55")
         self.assertEqual(review([self.claude])["name"], "sonnet")
-        self.assertEqual(review([self.claude], True)["status"], "hold")
+        self.assertEqual(review([self.claude], True)["name"], "opus")
         for role in ("cross", "important"):
             self.assertEqual(route([self.claude], role, "normal", ["openai"], NOW,
-                                   author_models=["sol"])["status"], "hold")
+                                   author_models=["sol"])["name"], "opus")
         self.claude["limits"]["windows"][0] = window("five_hour", 90, -0.1)
         self.assertEqual(review([self.claude])["status"], "hold")
+
+    def test_review_waits_with_reserve_and_cutoff(self):
+        for role, reserve in [("important", 5), ("cross", 15)]:
+            for age, buffer in [(601, 10), (1761, 10), (2287, 20), (3000, 20), (3600, 20), (3601, 20)]:
+                self.claude["limits"]["checkedAt"] = (NOW - timedelta(seconds=age)).isoformat()
+                for margin in (0, -1):
+                    self.claude["limits"]["windows"][1]["remainingPercent"] = reserve + 2 + buffer + margin
+                    r = route([self.claude], role, "normal", ["openai"], NOW, author_models=["sol"])
+                    if age <= 3600 and margin == 0:
+                        self.assertEqual(r["name"], "opus")
+                        self.assertEqual(r["target"]["options"], {"effort": "medium"})
+                    else:
+                        self.assertEqual(r["status"], "hold")
+                        self.assertNotIn("target", r)
 
     def test_cli_cache_retry(self):
         fresh = json.dumps({"accounts": [self.codex]})
@@ -227,7 +241,7 @@ class Routing(unittest.TestCase):
         for data in [[], [self.codex] * 2, [account("codex")], [account("codex", window("primary", 90, -1))],
                      [account("codex", window("primary", 101, 50))]]:
             self.assertEqual(route(data, "astra", "small", [], NOW)["status"], "hold")
-        for seconds in (601, -1):
+        for seconds in (3601, -1):
             self.assertEqual(route(self.all, "astra", "small", [], NOW + timedelta(seconds=seconds))["status"], "hold")
 
 

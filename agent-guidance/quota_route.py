@@ -113,8 +113,6 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
             preferred = "opus"
         elif "sol" in implemented:
             preferred = "sonnet"
-    # 只有普通任务能在无新鲜候选时使用较旧快照。
-    max_age = 1200 if role in ("mechanical", "implement", "review") and not complex_review else 600
     stale = {}
     choices = []
     skipped = {}
@@ -130,15 +128,20 @@ def route(accounts, role, size, authors, now, busy=(), exclude=(), author_models
             data, age = snapshot(accounts, pool, now)
             if age > 600:
                 stale[pool] = math.ceil(age)
-            if age > max_age:
-                skipped[name] = f"额度快照过期，超过{max_age // 60}分钟"
+            if age > 3600:
+                skipped[name] = "额度快照过期，超过60分钟"
                 continue
             windows = limits(data, pool, now)
         except (KeyError, ValueError, TypeError, OverflowError):
             skipped[name] = "账户、额度窗口或时间无效"
             continue
-        # 每超过一个五分钟区间，额外预留五个百分点。
-        buffer = max(0, math.ceil(age / 300) - 1) * 5
+        # 所有角色共用时效预留，另扣任务消耗和原有角色预留。
+        if age > 1800:
+            buffer = 20
+        elif age > 600:
+            buffer = 10
+        else:
+            buffer = 5 if age > 300 else 0
         reserve = 5 if role in ("important", "astra") else 15
         units = SIZES[size] + sum(SIZES[s] for p, s in busy if p == pool)
         margins = []
