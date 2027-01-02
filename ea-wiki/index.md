@@ -9,6 +9,8 @@ ea 技能的长期记忆。每页只写一件事，所有论断带日期或 comm
 
 ## ea 自身做法
 
+- [在云端电脑跑测试](ea/cloud-testing.md)（2027-01-02）。含跨项目任务模板、三家入口、费用检查、隔离和断线恢复。
+
 - [子 Agent 委派写法](ea/briefing-practice.md)：不要求重读 AGENTS.md、新工作树先 npm ci、写明完成后的 Status。
 
 ## playcabinet
